@@ -37,6 +37,13 @@ notifier-app name="quill":
     "{{banner_scripts}}"/build-notifier-app.sh "{{name}}"
 
 
+alias nic := notifier-icon
+# Draw a banner icon for a project with none: white letters on a colour, as scripts/notification/icons/<name>.png
+[no-cd]
+notifier-icon name letters colour="":
+    "{{banner_scripts}}"/make-icon.sh "{{name}}" "{{letters}}" "{{colour}}"
+
+
 alias rfb := refresh-banners
 # Pull mark-house-style, then rebuild every banner icon and refresh the Mac's banner scripts (macOS only)
 [no-cd]

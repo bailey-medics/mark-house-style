@@ -129,6 +129,13 @@ its own it reports and changes nothing. `/r fix` also fixes what it
 confirms, failing test first, and leaves the fixes uncommitted. It never
 commits, pushes or touches a pull request.
 
+`/repo-join <folder> [icon]` joins a new repository with one checkout to
+the set-up, as Kaiku was: its tmux sessions and tab titles, its banners
+and the name they speak, its VS Code checkout name and tab picture, and
+the banner hooks in its own git-ignored `.claude/settings.local.json`.
+With no icon given, it draws one with `just -g notifier-icon`. It runs the
+tests and commits nothing.
+
 A personal skill hides a repository's own skill of the same name, so a
 repository keeps no copy of these. `install.sh` links each one into
 `~/.claude/skills/`, and takes out any link left pointing at a skill that

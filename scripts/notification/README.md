@@ -134,6 +134,12 @@ The folder a banner came from picks its icon:
 at 1024 by 1024, solid to the edges so they are used whole; Arnie's matches
 its phone icon.
 
+A project with no picture of its own gets one from
+`just -g notifier-icon <name> <letters>`, which runs `make-icon.sh`: bold
+white letters on a deep colour, picked from the name unless one is given
+as a third argument, `#rrggbb`. It never replaces a picture already there.
+`/repo-join` runs it for a new repository that brings no icon.
+
 To give another project an icon, add `icons/<folder>.png`: its logo, or
 bold white initials on a solid colour, 1024 by 1024 and solid to the edges.
 Then run `just -g rfb` on the Mac. Only a project whose folders don't carry
