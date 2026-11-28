@@ -153,8 +153,12 @@ mitigations. Two rules there outrank convenience.
 - **Anything clickable is a button or a link.** A click handler on a
   `div` cannot be reached from the keyboard.
 - **Text colours come from the tokens in `theme.ts`**, which are tested
-  to meet 4.5:1. Greys 4 to 6 are for icons and borders, never for text;
-  muted text is `c="dimmed"`.
+  to meet 4.5:1. Greys 4 to 6 are for icons and borders, never for text.
+- **All text is the foundation text colour, the title's**, unless it
+  carries a meaning: red for an error, a link's colour, a status badge.
+  Do not reach for a grey to make text secondary. `c="dimmed"` is the
+  foundation colour too, so it no longer makes text paler; use size,
+  weight or position for that.
 
 ## Testing and stories
 

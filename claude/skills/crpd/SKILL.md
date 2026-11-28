@@ -402,21 +402,23 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
 
 ## Report
 
-One short block:
+One short block, holding only what the pull request does not:
 
 - The branch created, and its position in the stack (`just stack-log`).
-- The pull request URL, and under it the description's three triage
-  lines: Size, Look hardest at, Check for me.
+- The pull request URL.
 - Every attempt's ease, in order, and which attempt was posted: "Scores
   58, 66, 72. Attempt 3 posted."
 - Whether it was left a draft or marked ready.
 - The commit message and the title used, since the name, the message and
   the title were all chosen for you.
-- **Any decision or risk written into the description**, repeated here in
-  one line each. After an unattended run the terminal is read before the
-  pull requests are, and a decision nobody sees is a decision nobody
-  checked.
+- Any "Merge only after" wait, and anything that failed or still needs
+  the user, such as a screenshot that would not upload.
 - Which tests were run, by name. Never claim a suite that was not run.
+
+**Do not repeat the description.** No triage lines, no summary of what
+was built, no list of the screenshots, and no decisions or risks copied
+across. The user reads those on the pull request, and a second copy in
+the terminal is only more to read.
 
 Then read "Stopping" in the shared rules: it says when a run stops, and
 that writing this report ends what the run authorised.

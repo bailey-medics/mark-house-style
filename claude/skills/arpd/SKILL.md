@@ -261,22 +261,26 @@ The arguments supplied to this command are: `$ARGUMENTS`
 
 ## Report
 
-One short block:
+One short block, holding only what the pull request does not:
 
 - **The home branch and its place in the stack** (`just stack-log`), and
   whether its message was kept or reworded, giving the new one.
-- **The pull request URL**, and under it the description's three triage
-  lines: Size, Look hardest at, Check for me.
-- **What the description update changed**, in a line: which sections
-  moved, and which screenshots were kept, retaken, added or taken out.
+- **The pull request URL.**
 - **Any rebase conflict resolved**, with its branch and files.
 - **CI across the stack**, one line for each pull request: green, fixed
   (and what), re-run, or still red after two attempts. Mark the ones
-  that were red before the run.
+  that were red before the run. If the user said not to wait for CI,
+  say only that it was not waited for.
 - **The draft state**, and whether `ready` changed it.
-- **Any decision or risk written into a description**, repeated here in
-  one line each.
+- **Anything that failed or still needs the user**, such as a screenshot
+  that would not upload, or work left for another branch.
 - **Which tests were run, by name.** Never claim a suite that was not run.
+
+**Do not repeat the description.** No triage lines, no summary of what
+the branch does, no account of what the description update changed or
+which screenshots moved, and no decisions or risks copied across. The
+user reads those on the pull request, and a second copy in the terminal
+is only more to read.
 
 Then read "Stopping" in the shared rules: it says when a run stops, and
 that writing this report ends what the run authorised.
