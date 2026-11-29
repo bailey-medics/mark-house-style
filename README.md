@@ -20,8 +20,9 @@ The install script links:
 - **Each skill** into `~/.claude/skills/`, one by one.
 - **`~/.config/just/justfile`** to `just/justfile`, the personal recipes.
 
-It also adds a session-start hook that pulls this repository, and ignores
-`CLAUDE.local.md` everywhere. It is safe to run again.
+It also adds a session-start hook that pulls this repository, hooks that
+record whether each Claude's chat is empty (never what it says; see
+`scripts/worktree/README.md`), and ignores `CLAUDE.local.md` everywhere. It is safe to run again.
 
 The personal recipes run as plain `just <recipe>` in any repository whose
 justfile loads them with one line:
@@ -112,7 +113,7 @@ stack. What the two share, such as the Never list and how a pull request
 is described, is written once in `claude/skills/stack-landing.md`, which
 both read first. It is a plain file, not a skill, so it is not linked.
 
-`/m` commits and pushes this repository to `main` in the background, from
+`/mhs` commits and pushes this repository to `main` in the background, from
 any session, after reading the diff for secrets and home details.
 
 `/cp` commits and pushes the checkout it is run from straight to `main`,

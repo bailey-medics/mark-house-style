@@ -90,6 +90,30 @@ else:
     print(f"{path}: the pull at session start is already there")
 PY
 
+# Record whether each Claude's chat is empty, so a build is only ever handed
+# to one that is. Not async: a message must be recorded before Claude sees it.
+python3 - "${HOME}/.claude/settings.json" "${house}" <<'PY'
+import json, pathlib, sys
+
+path = pathlib.Path(sys.argv[1])
+command = f"{sys.argv[2]}/claude/hooks/chat-state.py"
+
+settings = json.loads(path.read_text())
+added = False
+
+for event in ("SessionStart", "UserPromptSubmit"):
+    groups = settings.setdefault("hooks", {}).setdefault(event, [])
+    if not any(h.get("command") == command for g in groups for h in g.get("hooks", [])):
+        groups.append({"hooks": [{"type": "command", "command": command, "timeout": 5}]})
+        added = True
+
+if added:
+    path.write_text(json.dumps(settings, indent=2) + "\n")
+    print(f"{path}: added the hook that records whether a chat is empty")
+else:
+    print(f"{path}: the hook that records whether a chat is empty is already there")
+PY
+
 # CLAUDE.local.md holds per-repository personal lines, so git ignores it everywhere.
 ignore="${XDG_CONFIG_HOME:-${HOME}/.config}/git/ignore"
 mkdir -p "$(dirname "${ignore}")"

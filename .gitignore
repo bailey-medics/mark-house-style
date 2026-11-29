@@ -1,0 +1,2 @@
+# What Python leaves behind when the scripts and their tests run.
+__pycache__/

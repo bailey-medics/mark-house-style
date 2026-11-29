@@ -107,14 +107,47 @@ EOF
     [ -L "${HOME}/.claude/skills/somebody-else" ]
 }
 
-@test "the cp skill is linked, can only be run by hand and never force-pushes" {
+# Prints how many times the chat state hook is set for an event.
+chat_state_hooks() {
+    jq --arg event "$1" \
+        '[.hooks[$event][]?.hooks[] | select(.command | endswith("/claude/hooks/chat-state.py"))] | length' \
+        "${HOME}/.claude/settings.json"
+}
+
+@test "the chat state hook is added once for each event, and is never async" {
+    run "$SCRIPT"
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(chat_state_hooks SessionStart)" -eq 1 ]
+    [ "$(chat_state_hooks UserPromptSubmit)" -eq 1 ]
+    command="$(jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "${HOME}/.claude/settings.json")"
+    [ -x "${command}" ]
+    [ "$(jq '.hooks.UserPromptSubmit[0].hooks[0].async' "${HOME}/.claude/settings.json")" = "null" ]
+}
+
+@test "hooks and settings already there are kept" {
+    mkdir -p "${HOME}/.claude"
+    echo '{"model": "opus", "hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": "mine"}]}]}}' \
+        >"${HOME}/.claude/settings.json"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(jq -r .model "${HOME}/.claude/settings.json")" = "opus" ]
+    [ "$(jq -r '.hooks.UserPromptSubmit[0].hooks[0].command' "${HOME}/.claude/settings.json")" = "mine" ]
+    [ "$(chat_state_hooks UserPromptSubmit)" -eq 1 ]
+}
+
+@test "the cp skill is linked, can be started by f and never force-pushes" {
     house="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
 
     run "$SCRIPT"
 
     [ "$status" -eq 0 ]
     [ "$(readlink "${HOME}/.claude/skills/cp")" = "${house}/claude/skills/cp" ]
-    grep -qx "disable-model-invocation: true" "${house}/claude/skills/cp/SKILL.md"
+    # /f starts it for each unit of a main run, so it must not be by hand only.
+    run ! grep -q "^disable-model-invocation:" "${house}/claude/skills/cp/SKILL.md"
     grep -q "^disallowed-tools:.*Bash(git push --force:\*)" "${house}/claude/skills/cp/SKILL.md"
 }
 

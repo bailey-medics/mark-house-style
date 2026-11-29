@@ -1,5 +1,5 @@
 ---
-name: m
+name: mhs
 description: Commit and push everything changed in mark-house-style, in the background
 allowed-tools: Bash(git -C *), Bash(readlink -f *)
 disallowed-tools: Bash(git push --force:*), Bash(git push -f:*), Bash(git -C * push --force*), Bash(git -C * push -f*), Bash(git -C * reset*), Bash(git -C * rebase*), Edit, NotebookEdit
@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 # Commit and push mark-house-style
 
-Running `/m` is the request to commit and push mark-house-style. It covers
+Running `/mhs` is the request to commit and push mark-house-style. It covers
 this run only, and only that repository, whatever else is checked out.
 The repository takes direct commits to `main`, so there is no branch and no
 pull request.
@@ -19,7 +19,7 @@ This skill lives inside mark-house-style, linked into `~/.claude/skills/`,
 so follow the link back to it rather than assuming where it was cloned:
 
 ```bash
-house="$(git -C "$(readlink -f ~/.claude/skills/m)" rev-parse --show-toplevel)"
+house="$(git -C "$(readlink -f ~/.claude/skills/mhs)" rev-parse --show-toplevel)"
 ```
 
 Use `git -C "$house"` for every command below, so the session's own
