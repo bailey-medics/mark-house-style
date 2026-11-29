@@ -139,6 +139,29 @@ chat_state_hooks() {
     [ "$(chat_state_hooks UserPromptSubmit)" -eq 1 ]
 }
 
+@test "the build skill is linked, with its guide, its blocks and its hook" {
+    house="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    skill="${HOME}/.claude/skills/build-user-story"
+    [ "$(readlink "${skill}")" = "${house}/claude/skills/build-user-story" ]
+    [ -s "${skill}/turva.md" ]
+    # Only typing it may start it.
+    grep -qx "disable-model-invocation: true" "${skill}/SKILL.md"
+    blocked="$(grep '^disallowed-tools:' "${skill}/SKILL.md")"
+    for tool in "Bash(git commit:*)" "Bash(git push:*)" "Bash(gh:*)" Agent WebSearch WebFetch; do
+        [[ "${blocked}" == *"${tool}"* ]]
+    done
+    allowed="$(grep '^allowed-tools:' "${skill}/SKILL.md")"
+    [[ "${allowed}" == *"Bash(uv run --project ~/github/kaiku kaiku check-build:*)"* ]]
+    # disallowed-tools ends at the next message, and this hook does not.
+    hook="claude/hooks/block-publishing.py"
+    grep -qF "command: \"~/github/mark-house-style/${hook}\"" "${skill}/SKILL.md"
+    [ -x "${house}/${hook}" ]
+}
+
 @test "the cp skill is linked, can be started by f and never force-pushes" {
     house="$(cd "${BATS_TEST_DIRNAME}/../.." && pwd)"
 

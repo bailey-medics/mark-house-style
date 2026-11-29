@@ -37,6 +37,11 @@ conversation a discussion.
 - **A skill that exists to land work is the instruction too**, such as
   `/crpd`, `/arpd`, `/f` and `/cp`, or a repository's own equivalents. Running
   one is the go-ahead to change code for that run.
+- **`/build-user-story <id>` is the instruction for one build only**: the
+  one with that id, in the worktree reserved for it, even when Kaiku typed
+  it. It covers changing, building and testing code there, and never a
+  commit, a push, a pull request or an issue. It ends with that build's
+  report.
 - **Plan documents are the exception.** A plan in the repository's plans
   folder may be written
   or edited during a discussion, since that is where the discussion's

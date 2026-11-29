@@ -74,6 +74,13 @@ before Enter is pressed. Any other question is left for a person, and
 Claude's own settings are never edited. Both screens were read in Claude
 Code 2.1.332. If a later version changes them, builds wait.
 
+## Checking a build
+
+`read_build.py <build id>` is what `/build-user-story` runs first. It
+checks that the record Kaiku wrote, in `~/.local/state/kaiku/builds/`,
+matches this worktree, its repository and its reservation. Then it prints
+where the story and the guide are, and nothing from the story.
+
 ## Reservations
 
 A reservation is never taken over, however old it is, since its build may

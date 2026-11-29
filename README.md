@@ -140,6 +140,20 @@ its own it reports and changes nothing. `/r fix` also fixes what it
 confirms, failing test first, and leaves the fixes uncommitted. It never
 commits, pushes or touches a pull request.
 
+`/build-user-story <id>` builds one user story that Kaiku has handed to a
+reserved worktree, as working Storybook screens, and leaves them
+uncommitted for review. Only typing it starts it, and Kaiku types it
+through `scripts/worktree/start_build.py`. It first checks that the build
+is for that worktree, with `read_build.py`. It then follows the guide
+beside it named after the repository, such as `turva.md`, and refuses a
+repository with no guide. The story is private and the repository may be
+public, so only the story's principles are built. `disallowed-tools`
+blocks commits, pushes and `gh`, but only until the next message. So the
+skill also starts its own hook, `claude/hooks/block-publishing.py`, which
+is meant to block them until `/clear`. Use `/clear` before `/crpd`, so the
+chat that writes the pull request has not read the story. `bats
+claude/hooks` tests the hook.
+
 `/repo-join <folder> [icon]` joins a new repository with one checkout to
 the set-up, as Kaiku was: its tmux sessions and tab titles, its banners
 and the name they speak, its VS Code checkout name and tab picture, and
