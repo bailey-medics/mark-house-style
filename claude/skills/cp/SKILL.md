@@ -2,7 +2,7 @@
 name: cp
 description: Commit and push a checkout straight to main, in a repository that takes direct commits
 argument-hint: "[repo]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git add:*), Bash(git commit:*), Bash(git push origin main:*), Bash(git push -q origin main:*), Bash(git ls-files:*), Bash(git -C:*), Bash(grep:*), Bash(just test:*), Bash(just --list:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git add:*), Bash(git commit:*), Bash(git push origin main:*), Bash(git push -q origin main:*), Bash(git ls-files:*), Bash(git -C:*), Bash(grep:*), Bash(just test:*), Bash(just --list:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*)
 disallowed-tools: Bash(git push --force:*), Bash(git push -f:*), Bash(git push --force-with-lease:*), Bash(git reset:*), Bash(git rebase:*), Bash(git pull:*), Bash(git merge:*), Bash(git commit --amend:*), Bash(git stash:*), Bash(git switch:*), Bash(git checkout:*), Bash(gh pr merge:*), Edit, NotebookEdit
 ---
 
@@ -36,24 +36,30 @@ its report is written, that is spent. A later change needs `/cp` again, or
 a request in the person's own words. "That works", "great" or "yes" after
 the run are not asking for another commit.
 
-**`/f main` may run it, once for each unit it lands.** The person typing
-`/f main` is the request for every unit of that run, and for nothing
-after the run ends. No other skill or run may start `/cp`.
+**`/f` may run it in a main run, once for each unit it lands.** A main
+run is one where `landing-mode.sh` printed `main` for every repository
+the plan lands in, or where the person typed `/f main` for a new
+repository, as `/f` sets out. The person typing `/f` is the request for
+every unit of that run, and for nothing after the run ends. No other
+skill or run may start `/cp`.
 
 ## Check before committing
 
 Stop at the first check that fails, say why in one sentence, and commit
 nothing.
 
-1. **The repository takes direct commits.** Look in the `CLAUDE.md` and
-   `AGENTS.md` at the top of the checkout picked above:
+1. **The repository takes direct commits.** Ask the check `/f` uses too:
 
    ```bash
-   grep -il "takes direct commits to \`main\`" "$top/CLAUDE.md" "$top/AGENTS.md"
+   ~/github/mark-house-style/scripts/landing-mode.sh --new "$top"
    ```
 
-   With no match, refuse: "This repository takes pull requests, so use
-   `/crpd`." Never decide from the repository's name alone.
+   It reads the `CLAUDE.md` and `AGENTS.md` on GitHub's `main`, so a line
+   not pushed yet does not count. `--new` reads the checkout's own files
+   only when GitHub's `main` has neither, as in a new repository. Carry
+   on only if it prints `main`. If it prints `pr`, refuse: "This
+   repository takes pull requests, so use `/crpd`." If it fails, stop and
+   report what it said. Never decide from the repository's name alone.
 2. **On `main`, with something to commit.** Run
    `git status --short --branch`. On another branch, stop. With nothing
    changed, say so and stop.

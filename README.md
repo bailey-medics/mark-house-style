@@ -118,8 +118,18 @@ any session, after reading the diff for secrets and home details.
 `/cp` commits and pushes the checkout it is run from straight to `main`,
 for the repositories that take direct commits, such as Arnie, Digest and
 this one. It checks the repository's own `CLAUDE.md` or `AGENTS.md` says
-so, that `main` is not behind GitHub, that the diff holds no secrets or
+so on GitHub's `main`, that `main` is not behind GitHub, that the diff holds no secrets or
 home details, and that the tests pass; anywhere else it points to `/crpd`.
+
+`/f` builds a plan, and works out for itself how each unit lands:
+through `/crpd` as a draft pull request, or through `/cp` straight to
+`main`. Both it and `/cp` ask `scripts/landing-mode.sh`, which prints
+`main` only when the repository's own instructions, on GitHub's `main`,
+include the words "takes direct commits to `main`", and `pr` otherwise.
+There is no list of repositories to keep in step. `/f` says which it will
+use before it builds anything, and stops if a plan mixes the two. Typing
+`/f main` is needed only for a new repository with no instructions on
+GitHub yet. `bats scripts/tests` tests the check.
 
 `/r` reviews the branch the worktree is on for the edge cases a diff review
 misses. It reads each file the branch touches in full, attacks it with a
@@ -133,8 +143,9 @@ commits, pushes or touches a pull request.
 the set-up, as Kaiku was: its tmux sessions and tab titles, its banners
 and the name they speak, its VS Code checkout name and tab picture, and
 the banner hooks in its own git-ignored `.claude/settings.local.json`.
-With no icon given, it draws one with `just -g notifier-icon`. It runs the
-tests and commits nothing.
+With no icon given, it draws one with `just -g notifier-icon`. If the
+repository does not say how it lands work, it asks, and adds the line
+`/f` and `/cp` look for. It runs the tests and commits nothing.
 
 A personal skill hides a repository's own skill of the same name, so a
 repository keeps no copy of these. `install.sh` links each one into

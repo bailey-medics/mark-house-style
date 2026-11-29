@@ -1,13 +1,13 @@
 ---
 name: f
-description: Follow the plan document last mentioned in the chat, building it as a stack, one branch per reviewable unit
-argument-hint: "[main] [path/to/plan.md, or nothing to use the last plan mentioned]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*)
+description: Follow the plan document last mentioned in the chat, landing each reviewable unit as a stacked pull request, or straight to main where the repository takes direct commits
+argument-hint: "[path/to/plan.md, or nothing to use the last plan mentioned]"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
 
-# Build using stacked branches
+# Build a plan, one unit at a time
 
 **Where this skill needs to know something about the repository**, such as
 its plans folder or its test commands, read the repository's "For the
@@ -17,15 +17,22 @@ mark-house-style repository: run them as written where the repository's
 justfile imports the global one, and as `just -g stack-*` anywhere else.
 
 Works a plan document from top to bottom, landing each unit (unit quantity is
-discussed below) on its own
-stacked branch and its own draft pull request. Built to run unattended for a
-long stretch, so that the next morning there is a chain of small pull
-requests for a human to read rather than one large one.
+discussed below) in the way its repository takes work. Built to run
+unattended for a long stretch. There are two kinds of run, and **the
+repository decides which, not the person typing `/f`**:
 
-**`/f main` lands each unit as one commit straight to `main` instead**,
-through `/cp`, with no branch and no pull request. It is for plans whose
-every repository takes direct commits to `main`. See "Straight to `main`"
-below: where it differs from the rest of this file, it wins for that run.
+- **A pull request run** lands each unit on its own stacked branch, with
+  its own draft pull request, through `/crpd`. The next morning there is
+  a chain of small pull requests for a human to read rather than one
+  large one.
+- **A main run** lands each unit as one commit straight to `main`,
+  through `/cp`, with no branch and no pull request. It happens only
+  where every repository the plan lands in takes direct commits to
+  `main`. See "Straight to `main`" below: where it differs from the rest
+  of this file, it wins for that run.
+
+"Then: find out how the work lands" below settles which, before anything
+is built.
 
 ## First: pick the plan document, and say which
 
@@ -36,9 +43,10 @@ picked while they are still at the keyboard.
 
 The argument given to `/f` was: `$ARGUMENTS`
 
-**If the argument's first word is `main`, this is a main run.** Take
-that word off, and read what is left as the argument below. Say so in
-the announcement: "Straight to `main`, no pull requests."
+**`main` is not needed.** If it is the argument's first word, take it
+off, and read what is left as the argument below. It never turns a pull
+request run into a main run. It matters only for a new repository, as
+the next section says.
 
 Pick the plan from the conversation alone, without searching the
 repository:
@@ -62,8 +70,10 @@ the last plan mentioned in this chat. Starting at Phase 3.
 One short message: the file as a link, why it was picked (given as the
 argument, or last mentioned), and where work will start if that is already
 known from the conversation. Nothing else goes in front of it. Only then
-carry on: bring the stack up to date (see "Before building" below), and
-read the file after that, so the copy read is the one on current `main`.
+carry on: find out how the work lands, then follow "Before building" in a
+pull request run, or the checks in "Straight to `main`" in a main run. In
+a pull request run, read the plan again once the stack is up to date, so
+the copy built from is the one on current `main`.
 
 ### When it is not obvious, stop and ask
 
@@ -102,7 +112,56 @@ anything:
   either section are the record of what was settled: read them as part
   of the plan, and never delete them.
 
+## Then: find out how the work lands
+
+Once per run, straight after the announcement, while the human is still
+at the keyboard. Nothing is built, synced or switched before it.
+
+1. **Ask about the plan's own repository:**
+
+   ```bash
+   ~/github/mark-house-style/scripts/landing-mode.sh <checkout>
+   ```
+
+   It fetches, reads the repository's `CLAUDE.md` and `AGENTS.md` on
+   GitHub's `main`, and prints `main` or `pr`. With nothing there about
+   direct commits it prints `pr`.
+2. **Find every repository the plan's unticked steps land in**, and ask
+   about each one the same way. Read the plan only for that here. If it
+   is not in the checkout, which may be behind, read it with
+   `git show origin/main:<path>`. A step lands in another repository when
+   it says so, such as "Lands in mark-house-style". A repository a step
+   only reads does not count.
+3. **Decide, and say so in one line** before carrying on:
+   - **All `main`** - a main run: "Kaiku takes direct commits: landing
+     each unit with `/cp`, no pull requests."
+   - **All `pr`** - a pull request run: "Turva takes pull requests:
+     landing each unit with `/crpd draft`."
+   - **A mixture** - stop and ask. Name each repository and its answer,
+     and suggest a plan for each kind. One run lands work one way.
+   - **An error** - stop and report it. Never guess a kind. The one
+     exception is a repository the plan itself creates, as below.
+
+**A new repository is the one use of `main` as an argument.** When the
+human typed it, the plan's own step writes a `CLAUDE.md` or `AGENTS.md`
+saying the repository takes direct commits to `main`, and GitHub's `main`
+has neither file yet, or the plan itself creates the repository, count it
+as `main`. Skip the checks on its checkout until there is one. `/cp`
+still checks the real file before it commits. If `main` was typed and any
+other repository answers `pr`, stop and say so: the repository's rule
+wins.
+
+**The answer holds for the whole run.** Never change a repository's
+instructions to change it, and never work it out from a repository's
+name, from memory, or from the files in the checkout. If a unit changes
+how a repository lands work, stop after that unit lands and report it.
+
 ## Why the review comes before merging, not before committing
+
+This section is about a pull request run. A main run has no such review,
+which is why only the repository's own instructions can choose one. The
+exception for irreversible work, below, holds in both. In a main run,
+decisions are logged in the plan document alone.
 
 A command that gates every unit on a human reading the diff before anything
 is committed would need the human there all night. This one does not, and
@@ -143,8 +202,9 @@ using the format stated in the latter mentioned agent.
   belongs to a human alone. If a permission block stops you, that is the rule
   working, not an obstacle to route around.
 - **Never push or commit to `main` directly**, except through `/cp` in a
-  run the human started as `/f main`. Never on your own judgement, and
-  never in a run started without it.
+  main run, where `landing-mode.sh` printed `main` for every repository
+  the plan lands in, the new repository above aside. Never on your own
+  judgement, and never in a pull request run.
 - **Never run `git rebase` yourself.** `just stack-rebase` is the only
   rebase; rebasing onto `origin/main` flattens a stack.
 - **Never mention AI authorship anywhere** - no attribution footer, no
@@ -200,8 +260,10 @@ that makes a stack hard to read, not the number of migrations in it.
 
 ## Before building: bring the stack up to date
 
-Once per run, after the announcement and before the plan file is read or
-anything is built. The human is still at the keyboard here, which is why
+A main run skips this section: see "Straight to `main`" below.
+
+Once per run, after finding out how the work lands, and before the plan
+is read to build from or anything is built. The human is still at the keyboard here, which is why
 it happens now: the same problem found after a unit is built ends the run
 with nothing landed.
 
@@ -289,8 +351,9 @@ work around, and the human is still there to sort it out.
 
 ## The loop
 
-The plan document has been picked and announced, and the stack brought up
-to date (see the two sections above). Now read the plan file.
+The plan document has been picked and announced, the way its work lands
+is known, and the checkout is ready (see the sections above). Now read
+the plan file.
 
 Then, for each unit in the plan:
 
@@ -348,20 +411,19 @@ Fix anything red the same way, then write the report.
 
 ## Straight to `main`
 
-In a run started as `/f main`, these replace the stack steps. Everything
+In a main run, these replace the stack steps. Everything
 else in this file holds: the plan is picked and announced the same way,
 units are sized the same way, tests are fixed the same way, and the run
 stops for the same reasons.
 
 - **Before building, skip the stack.** No `stack-log`, `stack-sync` or
-  `stack-fresh`. Instead, for each repository the plan names, check it
-  takes direct commits (`/cp`'s first check), is on `main`, and is level
-  with `origin/main` after a `git fetch`. If any fails, stop and say so
-  while the human is still there. A plan that needs a pull request
-  anywhere is not a main run. One allowance: a new repository with no
-  `CLAUDE.md` yet passes the first check when the plan's own step
-  writes one saying it takes direct commits to `main`. `/cp` still
-  checks the real file before it commits.
+  `stack-fresh`. Instead, for each repository the plan lands in, check
+  it is on `main`, and level with `origin/main` after a `git fetch`.
+  Run `git status --short` there too. The plan document, and its entry
+  in a plans index, may be uncommitted: they go in with the first unit
+  that lands there. Ask about anything else, since `/cp` commits
+  everything in the checkout. If a check fails, stop and say so while
+  the human is still there.
 - **Each unit names its repository.** A phase saying it lands in another
   repository, such as "Lands in mark-house-style", is built in that
   checkout under `~/github`. Otherwise the unit is in the plan's own
@@ -400,8 +462,8 @@ Stop and report - do not carry on to the next unit - when:
   be moved to `main` - see "Before building".
 - A CI check is still red after two attempts to fix it, or GitHub's
   tooling fails the same job twice.
-- You reach the end of the plan, and every check on the stack has
-  finished.
+- You reach the end of the plan, and every check on the stack, or on
+  `main` in a main run, has finished.
 
 **A unit that must wait to merge is not a reason to stop.** When it can
 only merge after a lower pull request has merged, deployed to App
@@ -462,12 +524,15 @@ past on a pull request where everything is green. So:
 At the end of a run, one block:
 
 - The plan document, and which units were completed.
+- Which kind of run it was, and why.
 - The stack, bottom to top, with each pull request number - `just
-  stack-log-long` prints exactly this.
+  stack-log-long` prints exactly this. A main run lists its commits
+  instead.
 - Anything that stopped the run, or anything left for a human to decide.
 - Which tests were run, by name. Never claim a suite that was not run.
-- The CI state of every pull request in the stack, and what was re-run or
-  fixed.
+- The CI state of every pull request in the stack, or of `main` in a main
+  run, and what was re-run or fixed.
 
-Then say plainly that the stack is ready to review, and that nothing has been
-merged.
+Then, in a pull request run, say plainly that the stack is ready to review,
+and that nothing has been merged. In a main run, say plainly that the
+commits are already on `main`.

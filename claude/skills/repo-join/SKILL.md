@@ -1,6 +1,6 @@
 ---
 name: repo-join
-description: Join a new repository to Mark's set-up - its tmux sessions, tab titles, banners and the name the banner speaks, the VS Code checkout name and an icon, drawn when none is given
+description: Join a new repository to Mark's set-up - its tmux sessions, tab titles, banners and the name the banner speaks, the VS Code checkout name and an icon, drawn when none is given, and how it lands work
 argument-hint: "<folder> [icon.png]"
 ---
 
@@ -118,10 +118,42 @@ Check `git -C <repo> check-ignore .claude/settings.local.json` says it is
 ignored, since the hooks hold a home folder path. If it is not, stop and
 say so.
 
+## Record how the new repository lands work
+
+`/f` and `/cp` read this from the new repository's own `CLAUDE.md` or
+`AGENTS.md`, on GitHub's `main`. Without it, `/f` uses pull requests.
+
+1. **Run** `~/github/mark-house-style/scripts/landing-mode.sh --new <repo>`.
+   If it fails, stop and report what it said. If it prints `main`, the
+   choice is recorded: carry on.
+2. **If it prints `pr`, read both files**, in the checkout and on
+   `origin/main`. If either already says how changes reach `main`, the
+   choice is recorded, or is waiting to be pushed: say which, and carry on.
+3. **Otherwise ask, with the question dialog:** pull requests
+   (recommended), or direct commits to `main`. Never choose for the
+   person.
+4. **Add the answer** to the repository's `CLAUDE.md`, or to `AGENTS.md`
+   when that is where its instructions are. If there is neither, write a
+   `CLAUDE.md` with the repository's name as its heading. Use one of
+   these lines, in these words, since the check looks for them:
+
+   ```markdown
+   - **This repository takes direct commits to `main`.** No branches or pull requests.
+   - **Every change reaches `main` through a pull request.** Never commit or push directly to `main`.
+   ```
+
+The line counts once it is on GitHub's `main`. Until then `/cp` refuses a
+repository whose instructions on GitHub lack it, so the person commits
+that first change, or asks for it in their own words. Where GitHub's
+`main` has neither file yet, `/cp` reads the new one and can land it.
+
 ## Finish
 
 **Commit nothing.** Leave the changes for the person to read, and to land
 with `/cp mark-house-style` when they are happy.
+
+If a line on how work lands was added, say it still needs committing in
+the new repository, and how, as above.
 
 End with what is left to do by hand, on the Mac:
 
