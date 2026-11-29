@@ -98,12 +98,15 @@ def record(
     return state
 
 
+def state_of(claude: Process, root: Path) -> State | None:
+    """What is recorded for this very process, or None when nothing is."""
+    found = _read(root / "chat-state" / f"{claude.pid}.json")
+    if found is None or found.get("started") != claude.started:
+        return None
+
+    return "empty" if found.get("state") == "empty" else "used"
+
+
 def is_empty(claude: Process, root: Path) -> bool:
     """Whether this very process is recorded as having an empty chat."""
-    found = _read(root / "chat-state" / f"{claude.pid}.json")
-
-    return (
-        found is not None
-        and found.get("state") == "empty"
-        and found.get("started") == claude.started
-    )
+    return state_of(claude, root) == "empty"

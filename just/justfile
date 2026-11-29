@@ -72,12 +72,20 @@ turva-link:
 
 # Worktrees for builds
 #
-# Finding a free worktree and reserving it. See scripts/worktree/README.md.
+# Finding a free worktree or making one, and starting a build in it. See
+# scripts/worktree/README.md.
 worktrees := house / "scripts" / "worktree"
 
 
+alias wtn := worktree-new
+# Make a new numbered worktree of a main checkout, reserved and ready for a build
+[no-cd]
+worktree-new CHECKOUT=".":
+    @python3 "{{worktrees}}/new_worktree.py" {{quote(CHECKOUT)}}
+
+
 alias wtt := worktree-test
-# Run the tests for finding and reserving a worktree
+# Run the tests for finding, making and starting a build in a worktree
 [no-cd]
 worktree-test:
     python3 -m unittest discover -s "{{worktrees}}"

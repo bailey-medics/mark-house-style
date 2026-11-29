@@ -159,12 +159,18 @@ def reserve(machine: Machine, worktree: Path) -> Reservation | None:
     return made
 
 
+def made_path(machine: Machine, id: str) -> Path:
+    """Where new_worktree.py records what it made for a reservation."""
+    return machine.root / "made" / f"{id}.json"
+
+
 def release(machine: Machine, id: str) -> Reservation:
     """Give back the one reservation with this id."""
     for path in (machine.root / "reservations").glob("*.json"):
         held = _read_reservation(path)
         if held is not None and held.id == id:
             path.unlink()
+            made_path(machine, id).unlink(missing_ok=True)
             return held
 
     raise WorktreeError(f"There is no reservation {id}.")
@@ -215,18 +221,25 @@ def own_pane(machine: Machine, session: str) -> tuple[str, int]:
     return pane, int(pid)
 
 
-def prompt_is_empty(machine: Machine, pane: str) -> bool:
-    """Whether nothing is typed at the prompt of the Claude in a pane."""
+def prompt_lines(machine: Machine, pane: str) -> tuple[str, str, str] | None:
+    """The line the cursor is on, between its neighbours, or None when it has none."""
     shown = machine.ask_tmux("display-message", "-p", "-t", pane, "#{cursor_y} #{pane_in_mode}")
     row, scrolled = (int(part) for part in shown.split())
     if scrolled or row < 1:
-        return False
+        return None
 
     lines = machine.ask_tmux(
         "capture-pane", "-p", "-e", "-S", str(row - 1), "-E", str(row + 1), "-t", pane
     ).split("\n")
 
-    return len(lines) >= 3 and is_empty_prompt(lines[0], lines[1], lines[2])
+    return (lines[0], lines[1], lines[2]) if len(lines) >= 3 else None
+
+
+def prompt_is_empty(machine: Machine, pane: str) -> bool:
+    """Whether nothing is typed at the prompt of the Claude in a pane."""
+    lines = prompt_lines(machine, pane)
+
+    return lines is not None and is_empty_prompt(*lines)
 
 
 def _somebody_inside(machine: Machine, worktree: Path) -> str | None:
