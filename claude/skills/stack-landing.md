@@ -610,7 +610,7 @@ place of italics. These are the rest.
   pauses on punctuation and runs straight on without it.
 - **No tables, and no text inside an image.** A text reader stumbles on
   a table and cannot hear an image. An embedded screenshot needs a
-  short description on the line above it, saying what it shows.
+  short numbered description on the line above it, saying what it shows.
 
 ### The sections
 
@@ -666,16 +666,23 @@ place of italics. These are the rest.
 
 - **For both sections**: save each PNG in the
   scratchpad, beside the attempt files, and never in the repository.
-  **Every screenshot has a short description on the line above it**:
-  one plain sentence saying what it shows and what to look at, such as
-  "The hazard form, with the save button disabled until a field
-  changes:". The image's alt text does not count: most readers never
-  see it. **Name the mode only when its pair is there**: "in light
-  mode" belongs in a description only beside a dark mode picture of
-  the same thing, so a page shown once is just "The skip link:".
+  **Every screenshot has a short numbered description on the line above
+  it**: its number, then one plain sentence saying what it shows and
+  what to look at, such as "1. The hazard form, with the save button
+  disabled until a field changes:". The image's alt text does not
+  count: most readers never see it. **Number them in order through the
+  whole description**, from 1, one number for each image, so a reviewer
+  can say "screenshot 7" and mean one picture. Carry on from
+  `## Screenshots` into `## New Storybook components` and across its
+  headings, and never start again at 1. When one is added, moved or
+  taken out, number them all again. **Name the mode only when its pair
+  is there**: "in light mode" belongs in a description only beside a
+  dark mode picture of the same thing, so a page shown once is just
+  "2. The skip link:".
   Reference each one by its local path, as
   `![The hazard form](./hazard-form.png)`, with a
-  blank line between the description and the image. The path is
+  blank line between the description and the image, and no indent
+  before either. The path is
   uploaded when the body is posted, below. Leave either section out
   when there is nothing to see.
 

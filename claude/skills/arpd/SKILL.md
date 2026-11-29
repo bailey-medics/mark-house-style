@@ -194,7 +194,8 @@ The arguments supplied to this command are: `$ARGUMENTS`
    - **Keep each screenshot that still shows the branch as it is**, with
      its uploaded link and its description line. Retake the ones the
      amend changed, take new ones for anything new a person would see,
-     and take out the ones that no longer match. The screenshot rules in
+     and take out the ones that no longer match. Then number them all
+     again, in order. The screenshot rules in
      the shared file hold as they are.
    - **Keep the title** unless it no longer says what the branch does.
      Then change the title alone, never the branch name, and say so in the
