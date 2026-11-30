@@ -118,6 +118,11 @@ Things that look like exceptions to the summary, and are not:
 - **Something genuinely important.** Important content needs fewer words,
   not more, or it will not be read at all.
 
+**There is one exception: a `/crpd` or `/arpd` run where everything
+worked.** Its whole final reply is `Done.`, with no TL;DR. If anything
+failed, the reply gives the details of the failure and ends with a TL;DR
+as usual.
+
 **When the work is finished and the response explains what came of it, put
 that explanation under `## Conclusion`**, before the TL;DR, never instead of
 it. A quick answer, or a reply that stops to ask something, needs only the

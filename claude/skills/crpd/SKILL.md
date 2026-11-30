@@ -362,8 +362,9 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
 
    **Read every file you are about to commit**, as you must for anything
    you distribute - but read it to describe it, never to decide whether it
-   deserves committing. Noticing something odd is fine; say it in the
-   report, after the work is landed, not instead of landing it.
+   deserves committing. Noticing something odd is fine: put it in the
+   description, under `## Risks` or `## Decisions to check`, and land the
+   work.
 
 3. **Do not rebase here.** The new branch is always the top of the
    stack: a stack is one line, and `stack-add` puts the new branch on its
@@ -395,30 +396,16 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
    gh pr ready <number>
    ```
 
-   Marking ready starts the heavy CI tier - say so when reporting. If it is
-   already out of draft, leave it and say so. With `draft`, leave it a draft,
+   Marking ready starts the heavy CI tier. If it is already out of draft,
+   leave it. With `draft`, leave it a draft,
    and never put back into draft a pull request that is already out of it.
    This is the last step; do not merge it.
 
-## Report
+## When it is done
 
-One short block, holding only what the pull request does not:
-
-- The branch created, and its position in the stack (`just stack-log`).
-- The pull request URL.
-- Every attempt's ease, in order, and which attempt was posted: "Scores
-  58, 66, 72. Attempt 3 posted."
-- Whether it was left a draft or marked ready.
-- The commit message and the title used, since the name, the message and
-  the title were all chosen for you.
-- Any "Merge only after" wait, and anything that failed or still needs
-  the user, such as a screenshot that would not upload.
-- Which tests were run, by name. Never claim a suite that was not run.
-
-**Do not repeat the description.** No triage lines, no summary of what
-was built, no list of the screenshots, and no decisions or risks copied
-across. The user reads those on the pull request, and a second copy in
-the terminal is only more to read.
+**Reply `Done.` and nothing else, unless something failed.** Give details
+only of a failure. "The final reply", in the shared rules, says what counts
+as one and what to include.
 
 Then read "Stopping" in the shared rules: it says when a run stops, and
-that writing this report ends what the run authorised.
+that writing the final reply ends what the run authorised.

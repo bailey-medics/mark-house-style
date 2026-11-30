@@ -43,12 +43,12 @@ Running `/arpd` is the request to:
   noting the fix in its description.
 
 Nothing else. "The authorisation ends with the run", in the shared rules,
-holds in full: once the report is written, none of this is allowed again
+holds in full: once the final reply is written, none of this is allowed again
 until the user runs `/arpd` or `/crpd`, or asks in their own words.
 
 **Never rename a branch.** Renaming a stacked branch on GitHub closes its
 pull request and the ones above it. If the title no longer fits the branch
-name, change the title only, and say so in the report.
+name, change the title only.
 
 ## Arguments
 
@@ -166,9 +166,6 @@ The arguments supplied to this command are: `$ARGUMENTS`
      branch needing a rebase, and `git branch --show-current` must be the
      home branch. If it is not, `git switch` back to it.
 
-   Say in the report which conflicts were resolved, on which branches,
-   and how.
-
 6. **Push the whole stack**, as "Push the whole stack" in the shared
    rules sets out.
 
@@ -198,8 +195,7 @@ The arguments supplied to this command are: `$ARGUMENTS`
      again, in order. The screenshot rules in
      the shared file hold as they are.
    - **Keep the title** unless it no longer says what the branch does.
-     Then change the title alone, never the branch name, and say so in the
-     report.
+     Then change the title alone, never the branch name.
 
    Post it in one edit, with an `--attach` for each new image.
 
@@ -253,35 +249,17 @@ The arguments supplied to this command are: `$ARGUMENTS`
       that body may be edited.
 
     **Fix a check that was already red before the run as well**, on the
-    branch it belongs to, under the same rules. Say in the report which
-    ones the run found red, from step 2 of "Before anything".
+    branch it belongs to, under the same rules.
 
     When the fixes are made, `git switch` back to the home branch, run
     `just stack-submit` once, and wait for the checks again. Carry on
     until every check is green, or a failure has had its two attempts.
 
-## Report
+## When it is done
 
-One short block, holding only what the pull request does not:
-
-- **The home branch and its place in the stack** (`just stack-log`), and
-  whether its message was kept or reworded, giving the new one.
-- **The pull request URL.**
-- **Any rebase conflict resolved**, with its branch and files.
-- **CI across the stack**, one line for each pull request: green, fixed
-  (and what), re-run, or still red after two attempts. Mark the ones
-  that were red before the run. If the user said not to wait for CI,
-  say only that it was not waited for.
-- **The draft state**, and whether `ready` changed it.
-- **Anything that failed or still needs the user**, such as a screenshot
-  that would not upload, or work left for another branch.
-- **Which tests were run, by name.** Never claim a suite that was not run.
-
-**Do not repeat the description.** No triage lines, no summary of what
-the branch does, no account of what the description update changed or
-which screenshots moved, and no decisions or risks copied across. The
-user reads those on the pull request, and a second copy in the terminal
-is only more to read.
+**Reply `Done.` and nothing else, unless something failed.** Give details
+only of a failure. "The final reply", in the shared rules, says what counts
+as one and what to include.
 
 Then read "Stopping" in the shared rules: it says when a run stops, and
-that writing this report ends what the run authorised.
+that writing the final reply ends what the run authorised.

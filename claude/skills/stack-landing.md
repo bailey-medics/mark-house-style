@@ -13,8 +13,7 @@ running.
 **Where a skill needs to know something about the repository**, such as
 its test commands, read the repository's "For the shared skills" section,
 in its `CLAUDE.md` or `AGENTS.md` or in a rule Claude Code has loaded. Where
-the section says nothing on a point, do without it and say so in the
-report.
+the section says nothing on a point, do without it.
 
 **The stack recipes are `just stack-*`.** They come from Mark's
 mark-house-style repository. In a repository whose justfile imports the
@@ -25,7 +24,8 @@ global one, run them as written; anywhere else, run them as
 
 **Everything this skill does - committing, amending, branching, rebasing,
 pushing, opening a pull request - is authorised only while this skill is
-running.** The moment its report is written, that authorisation is spent.
+running.** The moment its final reply is written, that authorisation is
+spent.
 
 So after a run finishes:
 
@@ -452,8 +452,6 @@ thing the reader meets, before the triage block:
 - **Leave it out when there is no wait.** An ordinary stacked pull
   request that only needs the one below merged first says nothing
   here: merging from the bottom is how every stack lands.
-- **Repeat the wait in the report**, so it is seen in the terminal as
-  well as on GitHub.
 
 ### Sentences
 
@@ -703,8 +701,8 @@ it before anything reaches GitHub, with the readability command the
 python3 scripts/readability.py --longest <path to attempt-1.md>
 ```
 
-Where the section names none, skip the scoring, post the first attempt,
-and say in the report that it was not scored.
+Where the section names none, skip the scoring and post the first
+attempt.
 
 It prints the Flesch reading ease and the Flesch-Kincaid grade, with
 code spans, URLs and the triage labels taken out first so that a real
@@ -766,13 +764,38 @@ gh pr edit <number> \
   `--attach` stays a local path, and shows as a broken image.
 - **It needs `gh` 2.99.0 or newer and a person's token.** The Actions
   `GITHUB_TOKEN` and GitHub App tokens are refused. Never fall back to
-  an orphan branch, a cookie tool or a browser: say in the report that
-  the screenshots could not be posted, and why.
+  an orphan branch, a cookie tool or a browser: this
+  is a failure, so say in the reply that the screenshots could not be
+  posted, and why.
 - **A partial failure still updates the body**, with the images that
-  did upload, and exits non-zero. Say in the report which images
-  failed.
+  did upload, and exits non-zero. This is a failure, so say in the
+  reply which images failed.
 
-Keep every attempt's ease, in order, for the report.
+## The final reply
+
+**When everything worked, reply `Done.` and nothing else.** No
+`## Conclusion`, no `## TL;DR`, no link, no tests, no conflicts that were
+resolved, and no opinions. The user reads the rest on the pull request.
+
+**Give details only when something failed**: what failed, why, what state
+the branch, the stack and the pull request are in, and what the user needs
+to do. Leave out what worked, except where the user needs it to put the
+failure right. That reply ends with a `## TL;DR` as usual. These are all
+failures:
+
+- **The run stopped**, for any of the reasons in "Stopping" or in the
+  skill's own file.
+- **A step did not finish**, such as an image that would not upload or a
+  description that could not be posted.
+- **A test or gate could not run.** Never reply `Done.` over one.
+- **A check the run waited for is still red**, after its two attempts.
+
+Never reply `Done.` to hide a failure, however small.
+
+**Two things are not part of this reply.** A question or another request
+from the user during the run still gets its own short answer. When `/f` or
+another skill called this one, say nothing on success and carry on with
+that skill.
 
 ## Stopping
 
@@ -786,7 +809,7 @@ stack, a stack spanning worktrees, a failing test, an ambiguous pull
 request. None of them is about what the work is, where it lives, or
 whether it looks ready. Those are settled by the skill having been run.
 
-**Writing the report ends the run, and ends what it authorised.** From
+**Writing the final reply ends the run, and ends what it authorised.** From
 that point the branch is the user's, not yours: no further commit, no
 amend, no push, no pull request edit, however small the change or however
 clearly it belongs to the unit just landed. See "The authorisation ends
