@@ -55,8 +55,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/checkout-names.sh"
 # shellcheck source=start-tmux.sh
 source "$(dirname "${BASH_SOURCE[0]}")/start-tmux.sh"
 
-if ! checkout_names "$(basename "${top}")"; then
-    echo "✗ ${top} ${CHECKOUT_REFUSAL}" >&2
+if ! checkout_names "$(basename "${top}")" "${top}"; then
+    echo "✗ ${top} ${CHECKOUT_PROBLEM}" >&2
     exit 1
 fi
 

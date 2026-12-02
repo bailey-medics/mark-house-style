@@ -347,3 +347,46 @@ run_in() {
     [ "$status" -eq 3 ]
     [ ! -e "$CALLS" ] || [ "$(grep -c attach "$CALLS")" -eq 0 ]
 }
+
+@test "a checkout that names its own session in .tmux-session gets it, and its remote control" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "ledger" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+
+    [ "$status" -eq 0 ]
+    grep -q "^tmux new-session -d -s ledger -c .*/private-ledger bash -lc 'claude --continue --ide --remote-control ledger || claude --ide --remote-control ledger; exec bash'$" "$CALLS"
+    grep -qx "tmux attach -t =ledger" "$CALLS"
+}
+
+@test "a .tmux-session naming another project's session is refused, and starts nothing" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "q1" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"naming q1, which another project's session already uses"* ]]
+    [ ! -e "$CALLS" ] || [ "$(grep -c -e new-session -e attach "$CALLS")" -eq 0 ]
+}
+
+@test "a .tmux-session with a name that could reach a command is refused" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "ledger;rm" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"whose name is not lower case letters, digits and single hyphens"* ]]
+    [ ! -e "$CALLS" ] || [ "$(grep -c -e new-session -e attach "$CALLS")" -eq 0 ]
+}
+
+@test "a .tmux-session name with tmux in it is refused, as it would look like a shell" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "ledger-tmux" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"without \"tmux\""* ]]
+}

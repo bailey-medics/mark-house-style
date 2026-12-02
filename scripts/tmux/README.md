@@ -38,6 +38,15 @@ and `kaiku-tmux`. Arnie and Digest each have their own
 the session `DIGEST_SESSION=true`, which its nightly runner needs, and
 its Claude starts a fresh conversation rather than carrying on the last.
 
+**Any other checkout can name its own session** in a `.tmux-session`
+file at its top, holding one line such as `ledger`. Its Claude session
+is then `ledger`, and its shells `ledger-tmux` and `ledger-tmux-2`. This
+is for a private repository, whose name must never be written in this
+public one. The name must be lower case letters, digits and single
+hyphens, at most 32 long, without "tmux", and not a session another
+project uses, such as `q1` or `kaiku`. Its tab shows the session's own
+name, and it gets no topic from the tab-topic hook.
+
 ## The tmux server has a service of its own
 
 Every session on the box lives in one tmux server. When `just cc` or

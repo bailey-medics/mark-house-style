@@ -307,8 +307,7 @@ job; *transcribing* it is not. A file list, a count of lines or tests,
 or a walk through the diff in order costs the reader time and tells
 them what the diff already shows.
 
-**The body is an opening, a triage block, then three level-two
-sections**, with a fourth, `## Screenshots`, when the unit changes what
+**The body is an opening, then three level-two sections**, with a fourth, `## Screenshots`, when the unit changes what
 a person sees, and a fifth, `## New Storybook components`, when it
 adds one. This is Quill Medical's pull request #2263 written that
 way:
@@ -317,10 +316,6 @@ way:
 Changing your email address now needs confirming. Quill sends a link to
 the new address and does nothing until it is clicked. It also tells the
 old address that a change was asked for.
-
-**Size:** large. 20 files, a migration, two new emails.
-**Look hardest at:** where the change link is checked in `backend/app/security.py`.
-**Check for me:** that signing somebody out after they confirm is acceptable.
 
 ## Decisions to check
 
@@ -360,10 +355,6 @@ A one-file wording change is the same shape, much shorter:
 The "Add a delegate by hand" guide now says a delegate can be found by
 username as well as by email address.
 
-**Size:** tiny. One guide file, wording only. Merge if it reads well.
-**Look hardest at:** step 3 of `frontend/src/guides/content/add-a-delegate-by-hand.md`.
-**Check for me:** nothing in particular.
-
 ## Risks
 
 - None found. Only guide wording changes.
@@ -379,7 +370,9 @@ username as well as by email address.
 ### The opening
 
 First in the body, so the reader learns what the change is before
-being told how to review it.
+anything else. **Never add `Size`, `Look hardest at` or `Check for me`
+lines**, or anything like them: the user does not read them. When
+`/arpd` updates an older description, take them out.
 
 - **Two or three short sentences: what is true now that was not true
   before.** In terms of what someone using the thing would see. Never
@@ -393,46 +386,13 @@ being told how to review it.
   `https://github.com/…/blob/main/…` URL.** GitHub does not resolve a
   relative path in a pull request body.
 
-### The triage block
-
-Three lines, after the opening and before the first section, each a
-bold label and one plain sentence. Saying what feedback the author
-wants is the strongest single predictor of a pull request merging
-(Pirouzkhah, Wurzel Gonçalves and Bacchelli, arXiv 2602.14611), and
-these lines are where that is said.
-
-- **`Size`** - `tiny`, `small`, `medium` or `large`, then what makes it
-  so in a few words: the file count, a migration, a new email, a
-  security boundary, clinical data. A migration, a security boundary or
-  clinical data makes it `large` whatever the line count. A `tiny`
-  change may add "Merge if it reads well."
-- **`Look hardest at`** - one place, named well enough to open: a file
-  path and a function or component, and what to look for there. It is
-  where you are least sure, or where a mistake would hurt most. One
-  place, not a list.
-- **`Check for me`** - the one thing the reader must agree with before
-  merging, written as a request. "Nothing in particular" is allowed for
-  a `tiny` change. **It must make sense read on its own**: what
-  happens, where in the code or on which page, and the alternative you
-  did not choose, so the reader can say yes or pick the other one.
-
-  > ✗ "that asking again at a higher level, after the old level
-  > retired, counting as a progression is right."
-  >
-  > ✓ "When a level retires, a learner who asks for a sign-off at a
-  > higher level counts as a progression (`SignOffKind` in
-  > `schemas.py`). Is that right, or should it be a fresh request?"
-
-There is no review-time line: the Size line carries what the reader
-triages on.
-
 ### When this pull request must wait to merge
 
 **Some units can only merge after something else has happened**: a
 lower pull request has merged, its deploy to production has
 finished, or Terraform has applied it. Build and land those units
-anyway. The wait is written into the description, so it is the first
-thing the reader meets, before the triage block:
+anyway. The wait is written into the description, straight after the
+opening and before the first section:
 
 ```markdown
 **Merge only after:**
@@ -620,7 +580,9 @@ place of italics. These are the rest.
   for: `my reading` (the plan was silent and you picked a reading) or
   `a guess`. No word means you are sure. Do not hedge with "may",
   "should" or "I believe". A departure from the plan opens with
-  "Departed from the plan:". Following the plan is not a decision. Omit
+  "Departed from the plan:". Following the plan is not a decision.
+  **When the user must answer a question before merging, ask it in that
+  choice's bullet**, with what happens now and the other choice. Omit
   the section when there genuinely were none. **Each bullet makes sense
   on its own**: it names the code or the page the choice lives in, so
   "the loader" is `_check_part_retirement` in
@@ -705,7 +667,7 @@ Where the section names none, skip the scoring and post the first
 attempt.
 
 It prints the Flesch reading ease and the Flesch-Kincaid grade, with
-code spans, URLs and the triage labels taken out first so that a real
+code spans and URLs taken out first so that a real
 name such as `GCP_DEPLOY_SERVICE_ACCOUNT` does not sink the score, and
 under them the five longest sentences with their word counts. The
 British Dyslexia Association's targets are an ease of 70 to 80 and a

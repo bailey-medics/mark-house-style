@@ -186,8 +186,7 @@ The arguments supplied to this command are: `$ARGUMENTS`
    - **Describe the unit as it now is, not the story of its edits.** No
      "Updated:" line and no list of what this run added. A reviewer reads
      the description against today's diff. Keep what is still true, and
-     rewrite what the amend made untrue: the opening, the triage block,
-     and every section.
+     rewrite what the amend made untrue: the opening and every section.
    - **Keep each screenshot that still shows the branch as it is**, with
      its uploaded link and its description line. Retake the ones the
      amend changed, take new ones for anything new a person would see,

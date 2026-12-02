@@ -317,3 +317,25 @@ run_in() {
     grep -q "^tmux new-session -d -s kaiku-tmux " "$CALLS"
     grep -q "^tmux new-session -d -s kaiku-tmux-2 " "$CALLS"
 }
+
+@test "a checkout that names its own session in .tmux-session gets its shells, numbered after -tmux" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "ledger" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+    run_in "${BATS_TEST_TMPDIR}/private-ledger" 2
+
+    grep -q "^tmux new-session -d -s ledger-tmux -c .*/private-ledger bash -l$" "$CALLS"
+    grep -q "^tmux new-session -d -s ledger-tmux-2 " "$CALLS"
+}
+
+@test "a .tmux-session naming another project's session gets no shell" {
+    git init -q "${BATS_TEST_TMPDIR}/private-ledger"
+    echo "kaiku" > "${BATS_TEST_TMPDIR}/private-ledger/.tmux-session"
+
+    run_in "${BATS_TEST_TMPDIR}/private-ledger"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"naming kaiku, which another project's session already uses"* ]]
+    [ ! -e "$CALLS" ] || [ "$(grep -c -e new-session -e attach "$CALLS")" -eq 0 ]
+}

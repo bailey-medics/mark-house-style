@@ -227,9 +227,9 @@ the phase in the plan document first, then build it.
   `just stack-update`, not stacked on top of it. This is the single most
   common way a stack becomes twice as long as it should be.
 - **Too big** is a pull request whose `## Decisions to check` or
-  `## What has changed` cannot be said in a handful of bullets, whose
-  `Look hardest at` line wants to be a list, or which a reviewer cannot
-  hold in their head at once. Needing a fourth section means the unit is
+  `## What has changed` cannot be said in a handful of bullets, which
+  has several places that each need a very close read, or which a
+  reviewer cannot hold in their head at once. Needing a fourth section means the unit is
   really two.
 - **A unit must stand on its own.** Each depends only on the units below it,
   so a change of mind at unit three does not invalidate unit one.

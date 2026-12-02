@@ -32,9 +32,50 @@
 # CONTINUE_CLAUDE is false for Digest, whose Claude starts a fresh
 # conversation each time, as its own scripts/digest-session does, so a
 # restart never picks up a nightly run's conversation.
+#
+# Any other checkout can name its own session, in a .tmux-session file at
+# its top: one line, such as "ledger", gives ledger and ledger-tmux. So a
+# private repository can use `just cc` and `just tw` without its name ever
+# being written here. checkout_names <folder> <top> reads it. The name must
+# be lower case letters, digits and single hyphens, at most 32 long,
+# without "tmux", and not one of the sessions above. When a checkout has
+# no names, CHECKOUT_PROBLEM says why.
+
+readonly SESSION_FILE=".tmux-session"
+readonly CHECKOUT_REFUSAL="is not a Quill Medical, Turva, Juttu, Arnie, Digest or Kaiku checkout. Sessions are named after quillmedical, turva or juttu-messaging, or any of them with -<number>, and arnie, digest or kaiku. Any other checkout can name its own in a ${SESSION_FILE} file at its top."
+
+# Sets DECLARED_SESSION from a checkout's .tmux-session, or sets
+# CHECKOUT_PROBLEM and returns 1.
+declared_session() {
+    local top="$1"
+    local file="${top}/${SESSION_FILE}"
+    local name
+
+    if [ -z "${top}" ] || [ ! -f "${file}" ]; then
+        CHECKOUT_PROBLEM="${CHECKOUT_REFUSAL}"
+        return 1
+    fi
+
+    name="$(head -n 1 "${file}" | tr -d '[:space:]')"
+
+    if [[ ! "${name}" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || [ "${#name}" -gt 32 ] || [[ "${name}" == *tmux* ]]; then
+        CHECKOUT_PROBLEM="has a ${SESSION_FILE} whose name is not lower case letters, digits and single hyphens, at most 32 long, without \"tmux\"."
+        return 1
+    fi
+
+    if [[ "${name}" =~ ^(q[0-9]+|(turva|juttu)(-[0-9]+)?|owl|arnie|digest|kaiku)$ ]]; then
+        CHECKOUT_PROBLEM="has a ${SESSION_FILE} naming ${name}, which another project's session already uses."
+        return 1
+    fi
+
+    DECLARED_SESSION="${name}"
+}
 
 checkout_names() {
     local folder="$1"
+    local top="${2:-}"
+
+    CHECKOUT_PROBLEM=""
 
     case "${folder}" in
         quillmedical)
@@ -70,7 +111,10 @@ checkout_names() {
             SHELL_SESSION="${folder}-tmux"
             ;;
         *)
-            return 1
+            declared_session "${top}" || return 1
+
+            CLAUDE_SESSION="${DECLARED_SESSION}"
+            SHELL_SESSION="${DECLARED_SESSION}-tmux"
             ;;
     esac
 
@@ -86,5 +130,3 @@ checkout_names() {
 
     return 0
 }
-
-readonly CHECKOUT_REFUSAL="is not a Quill Medical, Turva, Juttu, Arnie, Digest or Kaiku checkout. Sessions are named after quillmedical, turva or juttu-messaging, or any of them with -<number>, and arnie, digest or kaiku."
