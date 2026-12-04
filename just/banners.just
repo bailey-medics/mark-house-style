@@ -16,7 +16,7 @@ notify-listen-install:
 
 
 alias nri := notify-relay-install
-# Build the banner relay and install it in the Mac's VS Code, for banners where SSH to the box is blocked (macOS only)
+# Pull mark-house-style, then build the banner relay and install it in the Mac's VS Code, for banners where SSH to the box is blocked (macOS only)
 [no-cd]
 notify-relay-install:
     "{{banner_scripts}}"/notification-relay-install.sh

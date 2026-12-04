@@ -7,7 +7,9 @@
 # its own copy of the banner scripts, put in ~/Library/Application
 # Support/banner-relay here, so it never depends on which listener the Mac
 # has installed, this repository's or Quill Medical's, or on an older copy.
-# Run this again after the relay or the banner scripts change.
+# Run this again after the relay or the banner scripts change. It pulls
+# mark-house-style first, as refresh-banners.sh does, so it never builds
+# an old copy of the relay: see pull-house.sh.
 #
 # Off a Mac it fails, saying so, since a terminal in a VS Code window
 # connected to the box runs on the box and is easy to take for the Mac's.
@@ -17,10 +19,16 @@
 set -euo pipefail
 
 if [ "$(uname -s)" != "Darwin" ]; then
-    echo "✗ This machine is not the Mac, so nothing was built or installed." >&2
+    echo "✗ This machine is not the Mac, so nothing was pulled, built or installed." >&2
     echo "  Run \`just -g nri\` in a terminal on the Mac itself: a terminal in a VS Code window connected to the box runs on the box." >&2
     exit 1
 fi
+
+# shellcheck source=pull-house.sh
+source "$(dirname "${BASH_SOURCE[0]}")/pull-house.sh"
+
+# Pull first, and start again from the new copy when that changed it.
+pull_house_then_rerun "${BASH_SOURCE[0]}" "$@"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RELAY="$SCRIPT_DIR/vscode-relay"
