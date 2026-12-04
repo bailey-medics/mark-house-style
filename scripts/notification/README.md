@@ -53,6 +53,11 @@ that connection instead.
   Mac.
 - It only runs while a VS Code window on the Mac is connected to the box,
   with a folder on the box open. With several such windows, one relays.
+- Only a window that can read the queue takes the turn to relay. A window
+  that cannot reach the box, such as one still reconnecting, never holds
+  the relay, so it cannot stop a working window from relaying. It writes
+  one line to its Output panel, "Cannot read the banner queue on <box>;
+  another window will relay.", and another when it can read it again.
 - A click on a relayed banner finds the window titled `[Tunnel: <name>]`,
   or opens the folder over the tunnel.
 

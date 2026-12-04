@@ -17,6 +17,13 @@ claude-session:
     @bash "{{session_scripts}}/claude-session.sh"
 
 
+alias ssu := sessions-up
+# Start every worktree's missing Claude session, and Claude again where it has exited; running ones are left alone
+[no-cd]
+sessions-up:
+    @bash "{{session_scripts}}/start-sessions.sh"
+
+
 alias sest := session-test
 # Run the tmux session scripts' tests
 [no-cd]

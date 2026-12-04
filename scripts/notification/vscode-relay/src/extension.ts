@@ -34,8 +34,8 @@ import {
     isBox,
     lastLines,
     lockLine,
-    mayRelay,
     queueFromFolders,
+    relayTurn,
     startedLine,
     stateFile,
 } from "./relay.ts";
@@ -158,6 +158,11 @@ function warnOnce(output: vscode.OutputChannel, key: string, message: string): v
     }
 }
 
+// Lets a warning show again the next time, and says whether it was showing.
+function clearWarning(key: string): boolean {
+    return warned.delete(key);
+}
+
 async function tick(output: vscode.OutputChannel): Promise<void> {
     if (running) {
         return;
@@ -203,10 +208,6 @@ async function relay(output: vscode.OutputChannel): Promise<void> {
         return;
     }
 
-    if (!claimLock()) {
-        return;
-    }
-
     const folders = remote
         .filter((folder) => folder.uri.authority === authority)
         .map((folder) => folder.uri.path);
@@ -216,13 +217,24 @@ async function relay(output: vscode.OutputChannel): Promise<void> {
         return;
     }
 
-    let text: string;
+    // Read first, so only a window that can reach the box takes its turn.
+    let text: string | undefined;
     try {
         const bytes = await vscode.workspace.fs.readFile(
             vscode.Uri.from({ scheme: "vscode-remote", authority, path: queue }),
         );
         text = new TextDecoder().decode(bytes);
     } catch {
+        text = undefined;
+    }
+
+    if (text === undefined) {
+        warnOnce(output, "read", `Cannot read the banner queue on ${box}; another window will relay.`);
+    } else if (clearWarning("read")) {
+        output.appendLine(`Reading the banner queue on ${box} again.`);
+    }
+
+    if (!takeTurn(text !== undefined) || text === undefined) {
         return;
     }
 
@@ -236,8 +248,10 @@ async function relay(output: vscode.OutputChannel): Promise<void> {
     }
 }
 
-// Take, or keep, the turn to relay for this VS Code window.
-function claimLock(): boolean {
+// Take, or keep, the turn to relay for this VS Code window, but only once
+// it has read the queue: a window that cannot reach the box leaves the
+// lock alone.
+function takeTurn(readOk: boolean): boolean {
     const lock = join(homedir(), "Library", "Caches", "turva-notifier", "relay-lock");
     const me = vscode.env.sessionId;
     const now = Date.now();
@@ -249,7 +263,7 @@ function claimLock(): boolean {
         current = undefined;
     }
 
-    if (!mayRelay(current, me, now, STALE_MS)) {
+    if (relayTurn(readOk, current, me, now, STALE_MS) !== "relay") {
         return false;
     }
 

@@ -47,6 +47,25 @@ hyphens, at most 32 long, without "tmux", and not a session another
 project uses, such as `q1` or `kaiku`. Its tab shows the session's own
 name, and it gets no topic from the tab-topic hook.
 
+## Every session at once
+
+**`just -g sessions-up`** (`just -g ssu`) brings back every worktree's
+Claude session. It starts a session that is missing, and starts Claude
+again in one whose Claude has exited. A session with Claude running is
+left alone, so it never interrupts work, and it is safe to run at any
+time. The box's boot script runs it too, so every session comes back after
+a reboot.
+
+- **It finds the worktrees itself.** Each folder in `~/github` is named
+  by `checkout-names.sh`, as `just cc` names it, so a new worktree needs
+  no list editing.
+- **It starts Quill Medical, Turva, Juttu and Kaiku checkouts only.** Owl,
+  Arnie and Digest have services of their own, with the environment each
+  needs. A checkout that names its own session in `.tmux-session` is left
+  for `just cc`, and a folder with no session name is skipped.
+- **It types Claude back in only at a bash prompt.** If a pane is running
+  some other program, it says so and fails rather than typing into it.
+
 ## The tmux server has a service of its own
 
 Every session on the box lives in one tmux server. When `just cc` or

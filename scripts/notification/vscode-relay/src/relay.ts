@@ -76,6 +76,27 @@ export function mayRelay(lock: string | undefined, me: string, now: number, stal
     return !Number.isFinite(written) || now - written > staleMs;
 }
 
+// What a window does with the queue it has just tried to read:
+// "relay" shows the lines and takes or refreshes the lock, "step-aside"
+// leaves them to the window holding a fresh lock, and "unreachable" does
+// neither. A window that cannot read the queue never touches the lock, so
+// it cannot keep a window that can read it from relaying.
+export type RelayTurn = "relay" | "step-aside" | "unreachable";
+
+export function relayTurn(
+    readOk: boolean,
+    lock: string | undefined,
+    me: string,
+    now: number,
+    staleMs: number,
+): RelayTurn {
+    if (!readOk) {
+        return "unreachable";
+    }
+
+    return mayRelay(lock, me, now, staleMs) ? "relay" : "step-aside";
+}
+
 export function lockLine(me: string, now: number): string {
     return `${me} ${now}\n`;
 }

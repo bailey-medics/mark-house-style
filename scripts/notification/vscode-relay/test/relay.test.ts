@@ -11,6 +11,7 @@ import {
     lockLine,
     mayRelay,
     queueFromFolders,
+    relayTurn,
     startedLine,
     stateFile,
 } from "../src/relay.ts";
@@ -66,6 +67,70 @@ test("another window's fresh lock keeps this one out", () => {
 test("another window's stale or unreadable lock is taken over", () => {
     assert.equal(mayRelay(lockLine("other", 0), "me", 20_000, 15_000), true);
     assert.equal(mayRelay("rubbish", "me", 20_000, 15_000), true);
+});
+
+// One relay round for a window: it reads the queue or fails to, then takes
+// its turn, writing the lock as extension.ts does when it relays.
+type Lock = { line: string | undefined };
+
+function round(lock: Lock, me: string, readOk: boolean, now: number): boolean {
+    const turn = relayTurn(readOk, lock.line, me, now, 15_000);
+
+    if (turn === "relay") {
+        lock.line = lockLine(me, now);
+    }
+
+    return turn === "relay";
+}
+
+test("a window that cannot read the queue never takes the lock", () => {
+    const lock: Lock = { line: undefined };
+
+    assert.equal(round(lock, "dead", false, 0), false);
+    assert.equal(lock.line, undefined);
+});
+
+test("a window that cannot read the queue never refreshes its own lock", () => {
+    const lock: Lock = { line: lockLine("dead", 0) };
+
+    assert.equal(round(lock, "dead", false, 3_000), false);
+    assert.equal(lock.line, lockLine("dead", 0));
+});
+
+test("a working window relays on its first tick beside one that cannot reach the box", () => {
+    const lock: Lock = { line: undefined };
+
+    round(lock, "dead", false, 0);
+    assert.equal(round(lock, "working", true, 1_000), true);
+    assert.equal(lock.line, lockLine("working", 1_000));
+});
+
+test("once a window loses the box, a working one relays when its last lock goes stale", () => {
+    const lock: Lock = { line: lockLine("dead", 0) };
+    let relayedAt: number | undefined;
+
+    for (let now = 3_000; now <= 30_000 && relayedAt === undefined; now += 3_000) {
+        round(lock, "dead", false, now);
+        if (round(lock, "working", true, now)) {
+            relayedAt = now;
+        }
+    }
+
+    assert.equal(relayedAt, 18_000);
+});
+
+test("a working window holding the lock keeps its turn", () => {
+    const lock: Lock = { line: undefined };
+
+    for (let now = 0; now <= 30_000; now += 3_000) {
+        assert.equal(round(lock, "first", true, now), true);
+        assert.equal(round(lock, "second", true, now + 1_000), false);
+    }
+});
+
+test("a window that has read the queue still steps aside for a fresh lock", () => {
+    assert.equal(relayTurn(true, lockLine("other", 10_000), "me", 20_000, 15_000), "step-aside");
+    assert.equal(relayTurn(false, undefined, "me", 0, 15_000), "unreachable");
 });
 
 test("the shown record is shared with Quill Medical's listener when it is installed", () => {
