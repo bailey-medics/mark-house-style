@@ -1,0 +1,7 @@
+# Settings for scripts/updates on the Mac, kept outside the repository at
+# ~/.config/updates-check/config. install.sh copies this file there if it
+# is missing.
+
+# The server whose update status the Mac fetches and shows, by the name
+# the Mac's ssh knows it by. Leave it out to watch the Mac alone.
+UPDATES_SERVER=<the name ssh knows the server by>

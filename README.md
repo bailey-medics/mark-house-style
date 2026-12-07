@@ -52,9 +52,10 @@ points the tab-topic and notification hooks at the scripts here.
 - **`projects/`** - additions for one repository, such as `projects/turva/`.
 - **`just/justfile`** - personal recipes; each runs in the repository it is
   called from. Topics another repository may want, the banners and the
-  remote desktop, the tmux sessions and stacked pull requests, are in files
-  of their own: `just/banners.just`, `just/remote-desktop.just`,
-  `just/session.just` and `just/stack.just`. The main justfile loads them.
+  remote desktop, the tmux sessions, stacked pull requests and the update
+  checks, are in files of their own: `just/banners.just`,
+  `just/remote-desktop.just`, `just/session.just`, `just/stack.just` and
+  `just/updates.just`. The main justfile loads them.
   A repository usually loads the whole global justfile with one `import?`
   line; one whose own recipes clash, such as Quill Medical's, loads just
   the files it needs instead.
@@ -96,6 +97,36 @@ with no password, and installs the tunnel host as a user service. The tunnel's n
 `~/.config/remote-desktop/config`, outside this repository; see
 `scripts/remote-desktop/config.example`. `just -g rdtune 10000 30` sets RDP's video
 cap per screen and frame rate, and `just -g rdt` runs the tests.
+
+## Update checks
+
+A machine that updates itself can still leave an update behind: one whose
+maker asks for something the machine does not have is refused every week,
+and nothing says so. `scripts/updates/` reports those, and a check that has
+stopped running, on the Mac's screen.
+
+- **`just -g upi`** - install it on this machine. Run it once on the server
+  and once on the Mac. It needs no root.
+- **On the server**, a line in your own crontab runs the check on Mondays at
+  04:30. The server installs its own updates; the check tries each one
+  still waiting in a dry run, and records the ones the package tool
+  refuses, with its reason. It also records a weekly full upgrade that has
+  not run for over a week.
+- **On the Mac**, a launchd agent runs every day at 04:30, or on waking. On
+  a Monday, or when the last upgrade is over a week old, it runs
+  `brew upgrade` and records what is still out of date. Every day it
+  fetches the server's status, over a connection the Mac opens.
+- **The banner** is a macOS notification after an upgrade, and whenever the
+  problems change, plus a line in each new terminal for as long as a
+  problem lasts. When both machines are well, neither shows.
+- **`just -g ups`** - show the problems now. **`just -g upn`** - run the
+  check now, which on the Mac upgrades first.
+
+The Mac learns which server to watch from
+`~/.config/updates-check/config`, outside this repository; see
+`scripts/updates/config.example`. Only what Homebrew installed is upgraded
+and checked: an application installed another way keeps its own updater.
+Tests: `just -g upt`.
 
 ## Skills
 

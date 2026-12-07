@@ -24,6 +24,7 @@ import '~/github/mark-house-style/just/banners.just'
 import '~/github/mark-house-style/just/remote-desktop.just'
 import '~/github/mark-house-style/just/session.just'
 import '~/github/mark-house-style/just/stack.just'
+import '~/github/mark-house-style/just/updates.just'
 
 
 # VS Code checkout names
