@@ -140,11 +140,15 @@ comes from that repository's "For the shared skills" section, in its
 `CLAUDE.md`, its `AGENTS.md`, or a rule here such as
 `projects/turva/rules/turva.md`.
 
-`/crpd` lands uncommitted work as a new stacked branch with its own pull
-request. `/arpd` folds it into the stacked branch already checked out
-instead: it amends that branch's one commit, rebases the branches above,
-pushes, brings the description up to date, then fixes any red CI in the
-stack. What the two share, such as the Never list and how a pull request
+`/crpd` lands uncommitted work as one unit, and `/arpd` folds work into a
+unit already landed, then fixes any red CI. How depends on the
+repository, as `scripts/landing-mode.sh` says. On a stack, such as Quill
+Medical's, `/crpd` makes a new stacked branch with its own pull request,
+and `/arpd` amends the stacked branch checked out and rebases the
+branches above. In one pull request per piece of work, such as Turva's,
+`/crpd` adds the unit as the next commit on the piece of work's branch,
+opening its one draft pull request with the first, and `/arpd 3` folds
+the work into unit 3 and replays the units above it. What the two share, such as the Never list and how a pull request
 is described, is written once in `claude/skills/landing.md`, which both
 read first, with what is particular to stacks in
 `claude/skills/stack-landing.md` and to one pull request per piece of work

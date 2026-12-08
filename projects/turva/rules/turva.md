@@ -15,6 +15,17 @@ name an exception, as the test rule and the overnight rule do.
 The shared skills, such as `/crpd` and `/f`, read this section for
 what is particular to Turva.
 
+- **Turva takes one pull request per piece of work**, not a stack. A
+  piece of work, such as a plan, is one `feature/<topic>` branch and one
+  pull request, and each unit of it is one commit on that branch, built
+  with the `just unit-*` recipes. The reviewers test and merge the whole
+  piece of work once. `landing-mode.sh` reads this bullet's words, so
+  `/crpd`, `/arpd` and `/f` follow `branch-landing.md`. Quill Medical
+  keeps its stacks.
+- **The one description links the plan**, when there is one, pinned to
+  the pull request's latest commit, never `blob/main`, and every run
+  updates the link after it pushes.
+
 - **Tests before a commit are targeted, not the whole gates.** Run the
   tests for what the unit changed and the code close to it: the test
   files beside each changed file, and the tests of what uses it. For
@@ -29,7 +40,7 @@ what is particular to Turva.
   skip them.
 - **The commit message** adds a body when the why is not obvious from
   the subject, and says there whether `SAFETY.md` needed changing.
-- **The pull request's `## Risks` section** says whether `SAFETY.md`
+- **Each unit's `### Risks` section** says whether `SAFETY.md`
   changed and why, or why it did not need to, because Turva is
   safety-critical by consequence. It names any gate that could not run.
 - **No readability command**: the description is not scored.
@@ -59,6 +70,13 @@ what is particular to Turva.
 
 - **`AGENTS.md` asks agents to commit and push each finished parcel.** The
   general rule is stricter and wins: never commit or push unless asked.
+- **`AGENTS.md` asks before any force-push. Running `/crpd` or `/arpd` is
+  that request**, named here as an exception: only to the run's own
+  `feature/*` branch, and only through `just unit-submit`, which pushes
+  with a lease and refuses to overwrite a push it has not seen. In one
+  pull request per piece of work, every run after the first rewrites
+  pushed commits, so without this every run would stop to ask. Any other
+  force-push still needs asking first.
 - **The one exception to "never record AI authorship" is an overnight run**,
   where `specifications/nightly-triage.md` asks for the model to be named in
   the pull request.

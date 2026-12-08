@@ -155,14 +155,24 @@ TL;DR.
   work, or hearing that it works, is not asking.
 - **Never merge a pull request**, or queue or auto-merge one. Merging is a
   person's decision alone.
-- **Every unit of work goes on its own `feature/*` branch** and through a
-  pull request, stacked with `gh stack`. Never commit or push to `main`
-  directly, unless the repository's own instructions say it takes direct
-  commits to `main`.
-- **A stacked branch carries exactly one commit: amend, never add.** That
-  commit is the unit being reviewed, so a later change to the branch is
-  folded into it, never added as a second one. Only do this inside a
-  `/crpd`, `/arpd` or `/f` run, or when asked.
+- **Work reaches `main` through pull requests**, on `feature/*` branches.
+  Never commit or push to `main` directly, unless the repository's own
+  instructions say it takes direct commits to `main`.
+- **How the units of a piece of work become pull requests is the
+  repository's choice**, and `~/github/mark-house-style/scripts/landing-mode.sh`
+  says which: `pr` for a stack, with a branch and a pull request per unit,
+  or `branch` for one branch and one pull request per piece of work, with
+  a commit per unit. `/crpd`, `/arpd` and `/f` follow it.
+- **In `branch` mode, each unit is one commit, folded into, never added
+  to.** A later change to a unit goes into that unit's commit with
+  `just unit-amend <n>`, never on top as a second commit, and `just
+  unit-log` numbers the units. Only do this inside a `/crpd`, `/arpd` or
+  `/f` run, or when asked, and never with a raw `git commit` or
+  `git rebase`, which skip the checks the recipes make.
+- **On a stack, a stacked branch carries exactly one commit: amend, never
+  add.** That commit is the unit being reviewed, so a later change to the
+  branch is folded into it, never added as a second one. Only do this
+  inside a `/crpd`, `/arpd` or `/f` run, or when asked.
 
   - **Use `just stu` (`stack-update`), not `git commit`.** It stages
     everything, untracked files included, amends the branch's commit, then
