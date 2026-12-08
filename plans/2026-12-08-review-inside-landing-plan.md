@@ -205,24 +205,24 @@ before anything is pushed, and is reported as a failure, never as
 
 ## Phase 4: `/arpd` reviews the amended unit before pushing
 
-- [ ] Add the review to `/arpd` after the amend and before the push, in
+- [x] Add the review to `/arpd` after the amend and before the push, in
       both modes, with the whole unit as its scope, because an amend can
       break the parts of the unit it did not touch: on a stack, the home
       branch's own patch from `just stack-files p`; in branch mode, `just
       unit-files <n> p`.
-- [ ] Fold the review's fixes into the same unit before pushing: `just stu`
+- [x] Fold the review's fixes into the same unit before pushing: `just stu`
       on a stack, which also rebases the branches above, and `just
       unit-amend <n>` in branch mode, which replays the units above. A
       conflict in that replay is settled as the amend's own conflicts are.
-- [ ] Rewrite only that unit's `### Decisions to check`, keeping its
+- [x] Rewrite only that unit's `### Decisions to check`, keeping its
       earlier findings that still hold and removing those the amend made
       untrue.
-- [ ] Stop before the push when the render fails, as "Review the unit"
+- [x] Stop before the push when the render fails, as "Review the unit"
       says, and say in the reply that the amend is in place locally and
       nothing was pushed, so the person can fix the cause and run `/arpd`
       again, or undo the amend.
-- [ ] Add `just render` and `just -g render` to `/arpd`'s
-      `allowed-tools`.
+- [x] Add `just render` and `just -g render` to `/arpd`'s
+      `allowed-tools`. Done on 8 December 2026. A rerun after a failed render would have found a clean tree and stopped, so `/arpd`'s first step now carries on from the review when the tree is clean but the branch differs from its copy on GitHub, and `just unit-log` warns in that case, with three `bats` tests, one failing first. That replaces "undo the amend": running `/arpd` again, once the cause is fixed, reviews and pushes it.
 
 ## Phase 5: `/f`, `/r` and the plans rely on it
 

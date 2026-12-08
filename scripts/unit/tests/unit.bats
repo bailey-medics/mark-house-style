@@ -433,6 +433,37 @@ subjects() {
     [[ "${output}" == *"#101 (draft)"* ]]
 }
 
+@test "log warns when the branch has commits GitHub has not been sent" {
+    three_units
+    unit submit
+    echo "four" > four.txt
+    unit amend 3
+
+    run unit log
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"not been pushed"* ]]
+}
+
+@test "log is quiet about pushing when GitHub has the branch as it is" {
+    three_units
+    unit submit
+
+    run unit log
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" != *"not been pushed"* ]]
+}
+
+@test "log does not warn about pushing before the first push" {
+    three_units
+
+    run unit log
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" != *"not been pushed"* ]]
+}
+
 @test "log says so off a unit branch" {
     run unit log
 

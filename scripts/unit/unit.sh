@@ -474,6 +474,14 @@ command_log() {
         echo "  ⚠ origin/$(trunk) has ${behind} commit(s) this branch does not. just unit-sync brings it level."
     fi
 
+    # Before the first push there is no copy on GitHub to differ from. After
+    # it, a difference is usually an amend that has not been pushed, such as
+    # one left by a run that stopped before its push.
+    if git rev-parse --verify --quiet "refs/remotes/origin/${branch}" >/dev/null \
+        && [ "$(git rev-parse HEAD)" != "$(git rev-parse "refs/remotes/origin/${branch}")" ]; then
+        echo "  ⚠ This branch differs from origin/${branch}: its units have not been pushed as they are. just unit-submit pushes them."
+    fi
+
     pull_request="$(gh pr list --head "${branch}" --state open \
         --json number,isDraft \
         --jq '.[0] | select(. != null) | "#\(.number)\(if .isDraft then " (draft)" else " (ready)" end)"' \

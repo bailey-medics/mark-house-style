@@ -2,7 +2,7 @@
 name: arpd
 description: "Amend, rebase, push and describe a unit already landed: the stacked branch checked out, or a numbered unit on a piece of work's one pull request, then fix any red CI"
 argument-hint: "[repo] [n] [ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git switch:*), Bash(git -C *), Bash(just stu:*), Bash(just stack-update:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-check), Bash(STACK_REPO=* just *), Bash(just -g stu:*), Bash(just -g stack-update:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(gh stack view:*), Bash(gh stack rebase --continue:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(just validate-teaching:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*)
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git switch:*), Bash(git -C *), Bash(just stu:*), Bash(just stack-update:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-check), Bash(STACK_REPO=* just *), Bash(just -g stu:*), Bash(just -g stack-update:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(gh stack view:*), Bash(gh stack rebase --continue:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(just validate-teaching:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*), Bash(just ub:*), Bash(just uf:*), Bash(just ts:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(gh pr merge:*), Bash(gh stack unstack:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
@@ -148,6 +148,13 @@ this was run from.
    re-describe a pull request whose work is already committed, edit it
    directly rather than running this.
 
+   **The one exception is an amend that was never pushed.** A run whose
+   review could not render stops after the amend and before the push. If
+   the tree is clean but the home branch differs from its copy on GitHub,
+   `git rev-parse HEAD` against `git rev-parse origin/<branch>` after a
+   `git fetch`, carry on from the review at the end of step 5, with
+   nothing new to amend.
+
 2. **Read everything about to be folded in**: `git diff`, then every
    untracked file. Read it to describe it, never to decide whether it
    deserves committing. As for `/crpd`, running this skill is the
@@ -202,6 +209,16 @@ this was run from.
      branch needing a rebase, and `git branch --show-current` must be the
      home branch. If it is not, `git switch` back to it.
 
+   **Then review the home branch's whole unit, before pushing**, as
+   "Review the unit" in the shared rules sets out. The scope is the home
+   branch's own patch from `just stack-files p`, not only what this run
+   added, because an amend can break the parts it did not touch. Fold the
+   review's fixes into the same branch with `just stu`, which rebases the
+   branches above again; settle any conflict as above. **A render that
+   fails stops the run here, before the push**: say in the reply that the
+   amend is in place locally and nothing was pushed, so running `/arpd`
+   again, once the cause is fixed, reviews and pushes it.
+
 6. **Push the whole stack**, as "Push the whole stack" in the shared
    rules sets out.
 
@@ -231,6 +248,9 @@ this was run from.
      the shared file hold as they are.
    - **Keep the title** unless it no longer says what the branch does.
      Then change the title alone, never the branch name.
+   - **Rewrite `## Decisions to check` from the review as well**: keep
+     the earlier findings that still hold, add this review's, and take
+     out those the amend made untrue.
 
    Post it in one edit, with an `--attach` for each new image.
 
@@ -313,7 +333,10 @@ to. Nothing else.
 
 3. **Stop if there is nothing to fold in**: `git status --short`. A clean
    tree means there is nothing to amend, unless the unit's message alone
-   needs rewording, which step 6 covers.
+   needs rewording, which step 6 covers, or an amend was never pushed, as
+   step 1 of the stack steps says: `just unit-log` warns that the branch
+   differs from GitHub's. Then carry on from the review at the end of
+   step 6, with nothing new to amend.
 
 4. **Read everything about to be folded in**: `git diff`, then every
    untracked file, to describe it, never to decide whether it deserves
@@ -346,6 +369,14 @@ to. Nothing else.
    up instead, `just unit-abort` puts the work back uncommitted, and the
    branch as it was.
 
+   **Then review unit `n` whole, before pushing**, as "Review the unit" in
+   the shared rules sets out, from `just unit-files <n> p`, because an
+   amend can break the parts of the unit it did not touch. Fold the
+   review's fixes into the same unit with `just unit-amend <n>`, which
+   replays the units above it again; settle any conflict as above. **A
+   render that fails stops the run here, before the push**, as on a
+   stack: the amend stays local, and nothing is pushed.
+
 7. **Push**, with `just unit-submit`, as "Push" in `branch-landing.md`
    sets out. A refused push stops the run.
 
@@ -359,6 +390,9 @@ to. Nothing else.
      ones that no longer match.
    - **When the message was reworded**, change the section's summary to
      the new subject.
+   - **Rewrite unit `n`'s `### Decisions to check` from the review as
+     well**: keep the earlier findings that still hold, add this
+     review's, and take out those the amend made untrue.
    - **Rewrite the opening** so it is true of every unit, and pin the plan
      link to the `head=` commit that `unit-submit` printed.
    - **Leave every other unit's section word for word**, then number the
