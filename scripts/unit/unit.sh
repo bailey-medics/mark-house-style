@@ -1,0 +1,599 @@
+#!/usr/bin/env bash
+# Builds a piece of work as one branch with one commit per unit, and one
+# pull request, for a repository that lands work in "branch" mode.
+#
+# Usage: unit.sh <command> [arguments]
+#
+#   new <topic> <message>    Cut feature/<topic> from origin/main and commit
+#                            everything as the first unit.
+#   add <message>            Commit everything as the next unit.
+#   amend <n> [message]      Fold everything into unit n, counted from 1 at
+#                            the oldest, and replay the units above it. With
+#                            a message, reword unit n too.
+#   continue                 Carry on an amend or a sync that stopped on a
+#                            conflict, once the files are settled and added.
+#   abort                    Give up an amend or a sync that stopped on a
+#                            conflict. An amend's work goes back uncommitted.
+#   log                      List the units, numbered, and the pull request.
+#   check                    Exit 0 on a unit branch, 1 anywhere else.
+#   files [n] [p]            What unit n changes, the last by default, or
+#                            its patch with p.
+#   sync                     Rebase the branch onto the latest origin/main.
+#   submit                   Sync, push with a lease, and open the pull
+#                            request as a draft when there is none.
+#
+# The just recipes `unit-*` call this, so the skills never run a raw
+# `git commit`, `git rebase` or `git push`: each of those is blocked for
+# them, because a hand-run one is how work used to land half-recorded.
+#
+# A unit branch is a `feature/*` branch that is not in a gh-stack stack.
+# Its units are the commits between where it left origin/main and its tip.
+#
+# Exit codes: 0 done, 1 refused or stopped (the message says why), 2 a
+# usage error.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly HERE
+readonly MERGED_SCRIPT="${HERE}/../stack/stack-branch-merged.sh"
+
+# Written in git's own folder while an amend's replay runs, holding the
+# fixup commit, so that giving up a stopped amend can put the work back.
+readonly AMEND_MARKER="unit-amend-in-progress"
+
+fail() {
+    echo "✗ $1" >&2
+
+    shift
+    for line in "$@"; do
+        echo "  ${line}" >&2
+    done
+
+    exit 1
+}
+
+usage() {
+    sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    exit 2
+}
+
+# The trunk's name: what origin/HEAD points at, or main.
+trunk() {
+    local name
+
+    name="$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+    name="${name#origin/}"
+
+    echo "${name:-main}"
+}
+
+fetch_trunk() {
+    git fetch --quiet origin "$(trunk)"
+}
+
+current_branch() {
+    git branch --show-current
+}
+
+# The folder git keeps its own files in, for this worktree.
+git_dir() {
+    git rev-parse --git-dir
+}
+
+# Prefix a bare topic with feature/, leaving an already-prefixed one alone.
+branch_name() {
+    case "$1" in
+        feature/*) echo "$1" ;;
+        *) echo "feature/$1" ;;
+    esac
+}
+
+# True when the branch is in a gh-stack stack. `gh stack view` prints JSON
+# with a branches list only for a stacked branch, and a plain message
+# otherwise. Without the extension, nothing is stacked.
+in_stack() {
+    local raw
+
+    raw="$(gh stack view --json 2>/dev/null || true)"
+
+    case "${raw}" in
+        *'"branches"'*'"name"'*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+is_unit_branch() {
+    local branch
+
+    branch="$(current_branch)"
+
+    case "${branch}" in
+        feature/*) ;;
+        *) return 1 ;;
+    esac
+
+    ! in_stack
+}
+
+require_unit_branch() {
+    local branch
+
+    branch="$(current_branch)"
+
+    if [ -z "${branch}" ]; then
+        fail "Not on a branch: this checkout is detached." \
+            "Start a piece of work with: just unit-new <topic> \"<message>\""
+    fi
+
+    case "${branch}" in
+        feature/*) ;;
+        *)
+            fail "${branch} is not a unit branch: units live on feature/* branches." \
+                "Start a piece of work with: just unit-new <topic> \"<message>\""
+            ;;
+    esac
+
+    if in_stack; then
+        fail "${branch} is in a stack, so it takes the stack recipes, not these." \
+            "See: just stack-help"
+    fi
+}
+
+# Refuse when the branch's pull request has merged and none is open: work
+# added now would sit on history that is already on the trunk. GitHub not
+# answering is a warning, not a refusal, as it is for stack-add.
+require_not_spent() {
+    local branch
+    local merged
+    local status=0
+
+    branch="$(current_branch)"
+    merged="$(bash "${MERGED_SCRIPT}" "${branch}")" || status=$?
+
+    case "${status}" in
+        0) ;;
+        1)
+            fail "${branch} is spent: its pull request #${merged} has merged." \
+                "Start the next piece of work from origin/$(trunk):" \
+                "    just stack-fresh" \
+                "    just unit-new <topic> \"<message>\""
+            ;;
+        *)
+            echo "⚠ Could not ask GitHub whether ${branch} has merged; carrying on." >&2
+            ;;
+    esac
+}
+
+has_changes() {
+    [ -n "$(git status --porcelain)" ]
+}
+
+require_clean() {
+    if has_changes; then
+        fail "There is uncommitted work here." \
+            "Commit it as a unit first, or fold it into one:" \
+            "    just unit-add \"<message>\"" \
+            "    just unit-amend <n>"
+    fi
+}
+
+require_no_operation() {
+    local dir
+
+    dir="$(git_dir)"
+
+    if [ -d "${dir}/rebase-merge" ] || [ -d "${dir}/rebase-apply" ]; then
+        fail "A rebase is already stopped here." \
+            "Settle the conflicted files, git add them, then: just unit-continue" \
+            "Or give up the amend or sync with: just unit-abort"
+    fi
+}
+
+# Where the branch left the trunk. Units are the commits after it.
+base_commit() {
+    git merge-base HEAD "origin/$(trunk)"
+}
+
+# The units, oldest first, one full hash a line.
+units() {
+    git rev-list --reverse "$(base_commit)..HEAD"
+}
+
+unit_count() {
+    git rev-list --count "$(base_commit)..HEAD"
+}
+
+# The hash of unit n, failing with the range when n is not one.
+unit_commit() {
+    local n="$1"
+    local count
+
+    case "${n}" in
+        ''|*[!0-9]*) fail "\"${n}\" is not a unit number." ;;
+    esac
+
+    count="$(unit_count)"
+
+    if [ "${n}" -lt 1 ] || [ "${n}" -gt "${count}" ]; then
+        if [ "${count}" -eq 0 ]; then
+            fail "This branch has no units yet."
+        fi
+
+        fail "There is no unit ${n}: this branch has units 1 to ${count}."
+    fi
+
+    units | sed -n "${n}p"
+}
+
+# The unit a stopped rebase was on. Each unit is one "pick" in the rebase's
+# list of what it has done, the one that stopped it included, while a
+# fixup belongs to the unit picked before it. So the picks done so far
+# number the unit, whether a unit or the work being folded into it stopped.
+stopped_unit() {
+    local done_file
+
+    done_file="$(git_dir)/rebase-merge/done"
+
+    if [ -f "${done_file}" ]; then
+        grep -cE '^(pick|p) ' "${done_file}" || true
+    else
+        echo "?"
+    fi
+}
+
+# Report a rebase that stopped on a conflict, and leave it in place.
+report_conflict() {
+    local doing="$1"
+    local files
+
+    files="$(git diff --name-only --diff-filter=U | sed 's/^/    /')"
+
+    fail "The ${doing} stopped on a conflict, at unit $(stopped_unit), in:" \
+        "${files#    }" \
+        "Each file holds both versions between conflict markers." \
+        "Settle them, git add them, then: just unit-continue" \
+        "Or give up with: just unit-abort"
+}
+
+# Rebase the units onto a new base, with no editor. Returns 1 when it
+# stopped on a conflict.
+replay() {
+    GIT_SEQUENCE_EDITOR=: GIT_EDITOR=true \
+        git rebase --quiet --interactive --autosquash "$@" >/dev/null 2>&1
+}
+
+command_new() {
+    local topic="${1:-}"
+    local message="${2:-}"
+    local branch
+    local trunk_name
+
+    if [ -z "${topic}" ] || [ -z "${message}" ]; then
+        usage
+    fi
+
+    branch="$(branch_name "${topic}")"
+    trunk_name="$(trunk)"
+
+    require_no_operation
+
+    if ! has_changes; then
+        fail "There is nothing to commit, so there is no unit to start with."
+    fi
+
+    fetch_trunk
+
+    # Cut from the trunk's tip only. A branch cut from anywhere else carries
+    # commits that are not this work, and its pull request shows them. A
+    # re-run after a pre-commit hook stopped the first commit finds the
+    # branch made and still at the tip, and commits onto it.
+    if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${trunk_name}")" ]; then
+        fail "Refusing to start a piece of work here: this checkout is not at origin/${trunk_name}." \
+            "Move to it first, carrying the uncommitted work across:" \
+            "    just stack-fresh"
+    fi
+
+    if [ "$(current_branch)" != "${branch}" ]; then
+        if git show-ref --verify --quiet "refs/heads/${branch}"; then
+            fail "${branch} already exists. Choose another topic."
+        fi
+
+        git switch --quiet -c "${branch}"
+    fi
+
+    git add -A
+    git commit --quiet -m "${message}"
+
+    command_log
+}
+
+command_add() {
+    local message="${1:-}"
+
+    if [ -z "${message}" ]; then
+        usage
+    fi
+
+    require_no_operation
+    require_unit_branch
+
+    if ! has_changes; then
+        fail "There is nothing to commit, so there is no unit to add."
+    fi
+
+    require_not_spent
+
+    git add -A
+    git commit --quiet -m "${message}"
+
+    command_log
+}
+
+command_amend() {
+    local n="${1:-}"
+    local message="${2:-}"
+    local target
+    local base
+
+    if [ -z "${n}" ]; then
+        usage
+    fi
+
+    require_no_operation
+    require_unit_branch
+    target="$(unit_commit "${n}")"
+
+    if ! has_changes && [ -z "${message}" ]; then
+        fail "There is nothing to fold into unit ${n}, and no new message for it."
+    fi
+
+    require_not_spent
+    base="$(base_commit)"
+
+    # The work is committed first, as a fixup of unit n, so a pre-commit
+    # hook checks it exactly as it checks a new unit. A new message rides on
+    # an "amend!" commit, whose subject names unit n and whose body becomes
+    # unit n's whole message as it is folded in. It is written out here
+    # rather than with --fixup=amend:, which opens an editor for it.
+    git add -A
+
+    if [ -n "${message}" ]; then
+        git commit --quiet --allow-empty \
+            -m "amend! $(git log -1 --format=%s "${target}")" -m "${message}"
+    else
+        git commit --quiet --fixup="${target}"
+    fi
+
+    git rev-parse HEAD > "$(git_dir)/${AMEND_MARKER}"
+
+    if ! replay "${base}"; then
+        report_conflict "amend of unit ${n}"
+    fi
+
+    rm -f "$(git_dir)/${AMEND_MARKER}"
+
+    command_log
+}
+
+command_continue() {
+    local dir
+
+    dir="$(git_dir)"
+
+    if [ ! -d "${dir}/rebase-merge" ] && [ ! -d "${dir}/rebase-apply" ]; then
+        fail "Nothing is stopped here, so there is nothing to continue."
+    fi
+
+    if [ -n "$(git diff --name-only --diff-filter=U)" ]; then
+        fail "Some files still hold conflicts. Settle them and git add them first."
+    fi
+
+    if ! GIT_EDITOR=true git rebase --continue >/dev/null 2>&1; then
+        report_conflict "rebase"
+    fi
+
+    rm -f "${dir}/${AMEND_MARKER}"
+
+    command_log
+}
+
+command_abort() {
+    local dir
+    local fixup=""
+
+    dir="$(git_dir)"
+
+    if [ ! -d "${dir}/rebase-merge" ] && [ ! -d "${dir}/rebase-apply" ]; then
+        fail "Nothing is stopped here, so there is nothing to give up."
+    fi
+
+    if [ -f "${dir}/${AMEND_MARKER}" ]; then
+        fixup="$(cat "${dir}/${AMEND_MARKER}")"
+    fi
+
+    git rebase --abort
+
+    # An amend committed its work as a fixup on top before replaying. Undo
+    # that commit, keeping its changes, so the work is uncommitted again,
+    # exactly as it was before the amend.
+    if [ -n "${fixup}" ] && [ "$(git rev-parse HEAD)" = "${fixup}" ]; then
+        git reset --quiet --soft HEAD~1
+        git restore --quiet --staged .
+    fi
+
+    rm -f "${dir}/${AMEND_MARKER}"
+
+    echo "  Gave up. The branch is as it was before."
+}
+
+command_log() {
+    local branch
+    local number=0
+    local pull_request
+    local behind
+
+    branch="$(current_branch)"
+
+    if ! is_unit_branch; then
+        echo "Not a unit branch"
+        return 0
+    fi
+
+    echo "  ${branch}"
+
+    while IFS= read -r commit; do
+        [ -z "${commit}" ] && continue
+        number=$((number + 1))
+        printf '  %3d  %s\n' "${number}" "$(git log -1 --format='%h  %s' "${commit}")"
+    done < <(units)
+
+    if [ "${number}" -eq 0 ]; then
+        echo "       No units yet."
+    fi
+
+    behind="$(git rev-list --count "HEAD..origin/$(trunk)" 2>/dev/null || echo 0)"
+
+    if [ "${behind}" -gt 0 ]; then
+        echo "  ⚠ origin/$(trunk) has ${behind} commit(s) this branch does not. just unit-sync brings it level."
+    fi
+
+    pull_request="$(gh pr list --head "${branch}" --state open \
+        --json number,isDraft \
+        --jq '.[0] | select(. != null) | "#\(.number)\(if .isDraft then " (draft)" else " (ready)" end)"' \
+        2>/dev/null || true)"
+
+    if [ -n "${pull_request}" ]; then
+        echo "  Pull request ${pull_request}"
+    else
+        echo "  No open pull request yet."
+    fi
+}
+
+command_check() {
+    is_unit_branch
+}
+
+command_files() {
+    local n=""
+    local patch=""
+    local target
+
+    for argument in "$@"; do
+        case "${argument}" in
+            p) patch="p" ;;
+            *) n="${argument}" ;;
+        esac
+    done
+
+    require_unit_branch
+
+    if [ -z "${n}" ]; then
+        n="$(unit_count)"
+    fi
+
+    target="$(unit_commit "${n}")"
+
+    # Against the unit below it, never against the trunk: the unit is what
+    # is being reviewed, and the trunk would replay every unit beneath it.
+    if [ "${patch}" = "p" ]; then
+        git show --format='Unit %h: %s%n' "${target}"
+    else
+        git show --stat --format='Unit %h: %s%n' "${target}"
+    fi
+}
+
+command_sync() {
+    local trunk_name
+
+    require_no_operation
+    require_unit_branch
+    require_clean
+
+    trunk_name="$(trunk)"
+    fetch_trunk
+
+    if [ "$(base_commit)" = "$(git rev-parse "origin/${trunk_name}")" ]; then
+        return 0
+    fi
+
+    if ! replay --onto "origin/${trunk_name}" "$(base_commit)"; then
+        report_conflict "sync onto origin/${trunk_name}"
+    fi
+
+    echo "  Moved onto origin/${trunk_name}."
+}
+
+command_submit() {
+    local branch
+    local trunk_name
+    local number
+    local subject
+
+    require_no_operation
+    require_unit_branch
+    require_clean
+    require_not_spent
+
+    branch="$(current_branch)"
+    trunk_name="$(trunk)"
+
+    if [ "$(unit_count)" -eq 0 ]; then
+        fail "This branch has no units yet, so there is nothing to push."
+    fi
+
+    command_sync
+
+    # A rebase or an amend rewrites commits already pushed, so the push is
+    # forced, but only with a lease: it refuses when the branch on GitHub is
+    # not what this checkout last pushed or fetched, so it can never
+    # overwrite a push it has not seen. --force-if-includes also refuses
+    # when the remote tip was fetched but never built on here.
+    if ! git push --quiet --force-with-lease --force-if-includes \
+        --set-upstream origin "${branch}" 2>/dev/null; then
+        fail "GitHub refused the push: ${branch} there has commits this checkout has not seen." \
+            "Someone else pushed to it. Look at what they pushed before going further:" \
+            "    git fetch origin ${branch}" \
+            "    git log ${branch}..origin/${branch}"
+    fi
+
+    number="$(gh pr list --head "${branch}" --state open --json number \
+        --jq '.[0].number // empty')"
+
+    if [ -z "${number}" ]; then
+        subject="$(git log -1 --format=%s "$(units | head -1)")"
+        gh pr create --draft --base "${trunk_name}" --head "${branch}" \
+            --title "${subject}" --body "<!-- crp:pr-summary -->" >/dev/null
+        number="$(gh pr list --head "${branch}" --state open --json number \
+            --jq '.[0].number // empty')"
+    fi
+
+    echo "  Pushed ${branch}, $(unit_count) unit(s)."
+    echo "pull_request=${number}"
+    echo "head=$(git rev-parse HEAD)"
+}
+
+main() {
+    local command="${1:-}"
+
+    if [ -z "${command}" ]; then
+        usage
+    fi
+
+    shift
+
+    case "${command}" in
+        new) command_new "$@" ;;
+        add) command_add "$@" ;;
+        amend) command_amend "$@" ;;
+        continue) command_continue ;;
+        abort) command_abort ;;
+        log) command_log ;;
+        check) command_check ;;
+        files) command_files "$@" ;;
+        sync) command_sync ;;
+        submit) command_submit ;;
+        *) usage ;;
+    esac
+}
+
+main "$@"
