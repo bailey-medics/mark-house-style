@@ -8,6 +8,7 @@
 # mark-house-style/scripts/render/; `just -g render --help` lists the flags.
 render_script := source_directory() / ".." / "scripts" / "render" / "render.mjs"
 render_tests := source_directory() / ".." / "scripts" / "render" / "tests"
+turva_render_tests := source_directory() / ".." / "projects" / "turva" / "render" / "tests"
 
 # The arguments are passed on as "$@", with [positional-arguments], never
 # pasted into the script, so an address holding `&` or `$` stays one
@@ -23,7 +24,7 @@ render *args:
     exec node "{{render_script}}" "$@"
 
 
-# Test the render tool; RENDER_PLAYWRIGHT_FROM names a folder with Playwright installed
+# Test the render tool and the Turva sign-in; RENDER_PLAYWRIGHT_FROM names a folder with Playwright installed
 [no-cd]
 render-test:
     #!/usr/bin/env bash
@@ -32,4 +33,4 @@ render-test:
         echo "✗ Set RENDER_PLAYWRIGHT_FROM to a folder with Playwright installed, such as a Turva checkout's frontend/." >&2
         exit 1
     fi
-    exec node --test "{{render_tests}}/"
+    exec node --test "{{render_tests}}/" "{{turva_render_tests}}/"

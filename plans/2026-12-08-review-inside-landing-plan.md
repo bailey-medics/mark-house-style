@@ -117,7 +117,7 @@ before anything is pushed, and is reported as a failure, never as
 
 ## Phase 2: How Turva renders
 
-- [ ] Add a set-up module for Turva at
+- [x] Add a set-up module for Turva at
       `projects/turva/render/sign-in.mjs`, signing in as the demo account
       that `./s/seed-demo` creates, with the password from
       `TURVA_DEMO_PASSWORD` or the development default the seeding step
@@ -127,7 +127,7 @@ before anything is pushed, and is reported as a failure, never as
       command. Read both from there at run time rather than writing them
       down twice: if either cannot be found, the module fails with the
       reason.
-- [ ] Add a "Rendering a change" bullet to the "For the shared skills"
+- [x] Add a "Rendering a change" bullet to the "For the shared skills"
       section of `projects/turva/rules/turva.md`. It names the commands:
       `./s/up -d` and `./s/seed-demo` first, then `just render` against
       `http://localhost:5173` with `--from frontend` and the set-up module
@@ -148,11 +148,11 @@ before anything is pushed, and is reported as a failure, never as
       `colorSchemeManager`. Screenshots in a description stay light only for pages,
       as now: that is a choice about what reviewers read, not a limit on
       what the review checks.
-- [ ] Try the line for real in a Turva worktree: render one page from the
+- [x] Try the line for real in a Turva worktree: render one page from the
       demo safety file in both schemes and one story, and keep the pictures and
       `report.md` out of the repository. Fix the tool, not the line, if
-      either fails. Write in the step what was rendered.
-- [ ] Update the screenshot advice in `claude/skills/branch-landing.md`
+      either fails. Write in the step what was rendered. Done on 8 December 2026, in the `turva` worktree, whose stack publishes 5173; `turva-2` and `turva-4` publish 5193 and 5213, so the rules line looks the port up rather than naming it. Rendered `/safety-files/demo-bp-at-home` and `/safety-files` in light and dark at every width, signed in as the demo account, and the `button-action-card-button--default` story in both schemes. The first run reported every view's first API request as failed with `ERR_ABORTED`: the app cancels its first fetch and asks again, as React's strict mode does. The tool now reports a cancelled request only when that address is never answered, with a failing test first for each case. The second run had no findings. The pictures showed one thing no measurement caught: at 390 wide, the label of "Download draft safety file (PDF)" is cut off inside its button, a Turva bug reported in the run's report rather than fixed here.
+- [x] Update the screenshot advice in `claude/skills/branch-landing.md`
       and `claude/skills/landing.md` to take pictures with the
       repository's render command where it has one.
 

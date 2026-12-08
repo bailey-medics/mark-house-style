@@ -55,6 +55,16 @@ const PAGES = {
     "tall.html": `<!doctype html><meta name="viewport" content="width=device-width">
         <body style="margin:0"><div style="height:2000px">tall</div>
         <footer style="position:fixed;bottom:0;left:0;right:0;height:50px;background:#000"></footer></body>`,
+    "abort-retried.html": `<!doctype html><body><p>Retried</p><script>
+        const first = new AbortController();
+        fetch("/slow.json", { signal: first.signal }).catch(() => {});
+        setTimeout(() => { first.abort(); fetch("/slow.json"); }, 100);
+        </script></body>`,
+    "abort-lost.html": `<!doctype html><body><p>Lost</p><script>
+        const only = new AbortController();
+        fetch("/slow.json?lost", { signal: only.signal }).catch(() => {});
+        setTimeout(() => only.abort(), 100);
+        </script></body>`,
     "signed-in.html": `<!doctype html><body><script>
         if (!document.cookie.includes("session=yes")) console.error("not signed in");
         </script></body>`,
@@ -91,6 +101,10 @@ before(async () => {
 
     server = createServer((request, response) => {
         const name = new URL(request.url, "http://x").pathname.slice(1);
+        if (name === "slow.json") {
+            setTimeout(() => response.writeHead(200, { "content-type": "application/json" }).end("{}"), 1000);
+            return;
+        }
         if (!PAGES[name]) {
             response.writeHead(404).end("missing");
             return;
@@ -209,6 +223,16 @@ describe("measurements", () => {
         const problems = result.schemes[0].views[0].problems.join("\n");
         assert.match(problems, /Console error: something broke/);
         assert.match(problems, /answered 404: .*missing\.json/);
+    });
+
+    test("a request the page cancels and asks again is not a finding", async () => {
+        const result = await renderOne("abort-retried.html");
+        assert.deepEqual(result.schemes[0].views[0].problems, []);
+    });
+
+    test("a request cancelled and never answered is a finding", async () => {
+        const result = await renderOne("abort-lost.html");
+        assert.match(result.schemes[0].views[0].problems.join(" "), /cancelled and never answered: .*slow\.json\?lost/);
     });
 
     test("findings are counted from every view", async () => {

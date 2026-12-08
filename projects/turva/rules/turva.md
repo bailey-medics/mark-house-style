@@ -51,6 +51,27 @@ what is particular to Turva.
   chooses.
 - **Tests that need a service**: the Django tests need the dev stack
   running; the `safety_file` tests need only Git.
+- **Rendering a change** in a browser, for a review or a screenshot, is
+  `just render`, run in the worktree, against that worktree's own
+  stack. Each worktree publishes its own ports, so never assume 5173:
+  - **Start it first**: `./s/up -d`, then `./s/seed-demo` if the demo
+    safety file is missing.
+  - **Pages**: the address is `http://localhost:<port>`, where
+    `docker compose port frontend 5173` gives the port. Render with
+    `just render --from frontend --out <a scratchpad folder>
+    --scheme-storage mantine-color-scheme-value --setup
+    ~/github/mark-house-style/projects/turva/render/sign-in.mjs
+    --wait-for main <address>...`. The set-up signs in as the demo
+    account, read from the worktree's own files. Pages render in light
+    and dark: the app starts light, a person switches on the Settings
+    page, and Mantine keeps the choice under that `localStorage` key.
+  - **Components**: Storybook on `http://localhost:6006`, at
+    `iframe.html?id=<story id>&viewMode=story`, rendered with
+    `--scheme-global colorScheme`, which sets the theme global
+    `frontend/.storybook/preview.tsx` reads. Storybook is not part of
+    `./s/up`: when nothing answers on 6006, start it in the background
+    with `npm run storybook` in `frontend/`, and leave it running.
+    `index.json` there lists the story ids.
 - **In-code documentation** covers `safety_file/`, `app/` and
   `frontend/src/`, and leaves Django migrations, the dependency locks and
   `specifications/archive/` alone. The docs site's Code Reference pages

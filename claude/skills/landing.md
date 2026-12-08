@@ -508,7 +508,13 @@ place of italics. These are the rest.
   for another's. A person then reviews the component as well as the
   page that uses it.
 
-- **For both sections**: save each PNG in the
+- **For both sections**: take each picture with the render command the
+  repository's "For the shared skills" section names, where it names
+  one, such as `just render`, rather than a script written for the
+  run. It grows the window to the page, so a footer pinned to the
+  window sits at the bottom of the picture, and the review's own
+  pictures can be reused: choose the width that shows the change best.
+  Save each PNG in the
   scratchpad, beside the attempt files, and never in the repository.
   **Every screenshot has a short numbered description on the line above
   it**: its number, then one plain sentence saying what it shows and

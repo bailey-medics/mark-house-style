@@ -394,6 +394,8 @@ async function openPage(browser, options, view, storageState, scheme) {
 
     const page = await context.newPage();
     const problems = [];
+    const answered = new Set();
+    const cancelled = [];
 
     page.on("console", (message) => {
         if (message.type() === "error") {
@@ -401,16 +403,30 @@ async function openPage(browser, options, view, storageState, scheme) {
         }
     });
     page.on("pageerror", (error) => problems.push(`Uncaught error: ${String(error.message).slice(0, 300)}`));
+    // A page cancelling its own request, as React's strict mode does when it
+    // mounts twice, is not a failure if the same address is answered later.
+    // One cancelled and never answered is reported once the page settles.
     page.on("requestfailed", (request) => {
-        problems.push(`Request failed: ${request.url()} (${request.failure()?.errorText ?? "no reason given"})`);
+        const reason = request.failure()?.errorText ?? "no reason given";
+        if (reason.includes("ERR_ABORTED")) {
+            cancelled.push(request.url());
+            return;
+        }
+        problems.push(`Request failed: ${request.url()} (${reason})`);
     });
     page.on("response", (response) => {
+        answered.add(response.url());
         if (response.status() >= 400) {
             problems.push(`Request answered ${response.status()}: ${response.url()}`);
         }
     });
 
-    return { context, page, problems };
+    const allProblems = () => [
+        ...problems,
+        ...cancelled.filter((url) => !answered.has(url)).map((url) => `Request cancelled and never answered: ${url}`),
+    ];
+
+    return { context, page, allProblems };
 }
 
 async function loadAddress(page, address, waitFor) {
@@ -491,7 +507,7 @@ async function renderAddress(browser, options, storageState, address, index, out
         const entry = { scheme, address: schemed, views: [], keyboard: null };
 
         for (const view of views) {
-            const { context, page, problems } = await openPage(browser, options, view, storageState, scheme);
+            const { context, page, allProblems } = await openPage(browser, options, view, storageState, scheme);
 
             try {
                 const notes = await loadAddress(page, schemed, options.waitFor);
@@ -519,7 +535,7 @@ async function renderAddress(browser, options, storageState, address, index, out
                     picture,
                     height: grown.height,
                     overflow,
-                    problems: [...new Set(problems)],
+                    problems: [...new Set(allProblems())],
                     notes,
                 });
             } finally {

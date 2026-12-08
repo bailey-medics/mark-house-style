@@ -268,6 +268,8 @@ Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/
   gains or loses one, number them all again.
 - **Attach only the new images** with `--attach`, as `landing.md` sets
   out. An image already uploaded keeps its link.
+- **Taken with the repository's render command**, where it names one, as
+  `landing.md` sets out.
 
 ### Length
 
