@@ -28,6 +28,8 @@
 #
 #   - Only that one file is read, and only for "branch". "main" and "pr"
 #     are still decided by the repository's own files.
+#   - A file that says the repository never, or no longer, takes one pull
+#     request per piece of work does not declare it.
 #   - It is read from this repository's GitHub main too, after a fetch,
 #     for the same reason as above.
 #   - A repository whose own files say it takes direct commits, while the
@@ -49,6 +51,7 @@ readonly DIRECT='takes direct commits to `main`'
 readonly REFUSED='(never|not|no longer) takes? direct commits|never (commit|push|commit or push|push or commit) (directly )?to `main`'
 
 readonly ONE_PULL_REQUEST='takes one pull request per piece of work'
+readonly NOT_ONE_PULL_REQUEST='(never|not|no longer) takes? one pull request per piece of work'
 
 HOUSE="${LANDING_MODE_HOUSE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 readonly HOUSE
@@ -164,7 +167,8 @@ main() {
         mode="pr"
     fi
 
-    if grep -qiF -- "${ONE_PULL_REQUEST}" <<<"${house}"; then
+    if grep -qiF -- "${ONE_PULL_REQUEST}" <<<"${house}" &&
+        ! grep -qiE -- "${NOT_ONE_PULL_REQUEST}" <<<"${house}"; then
         if [ "${mode}" = "main" ]; then
             fail "${name} says it takes direct commits to main, but projects/${name}/rules/${name}.md says it takes one pull request per piece of work."
         fi

@@ -208,3 +208,13 @@ lands_by() {
     [[ "$output" == *"mark-house-style's rules"* ]]
     [ -z "$("$SCRIPT" "${CHECKOUT}" 2>/dev/null)" ]
 }
+
+@test "saying it does not take one pull request per piece of work leaves pull requests" {
+    for sentence in \
+        'Sample no longer takes one pull request per piece of work.' \
+        'Sample never takes one pull request per piece of work.' \
+        'Sample does not take one pull request per piece of work.'; do
+        house_file projects/sample/rules/sample.md "${sentence}"
+        lands_by pr
+    done
+}

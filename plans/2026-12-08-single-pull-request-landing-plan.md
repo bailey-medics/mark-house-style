@@ -46,7 +46,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Add tests for the new answer to `scripts/tests/landing-mode.bats`: a target with the words in its rules file, one without a rules file, and one whose own files say it takes direct commits while the rules file says `branch`, which is an error. Done: eight new tests, 22 in all, passing. They also cover the words wrapped across two lines, another repository's file not being read, an unpushed rules file changing nothing, the name taken from an origin without `.git`, and a mark-house-style that cannot be fetched being an error. The setup now gives every test a stand-in mark-house-style, so none of them reaches GitHub.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `3cf3026`. One fix, with a failing test first: a rules file saying a repository "never takes" or "no longer takes" one pull request per piece of work was read as declaring `branch`, because the new words had no guard against a negated sentence, as the direct-commit words already did. They have one now, `NOT_ONE_PULL_REQUEST`.
 
 ## Phase 3: Split the shared landing rules
 
