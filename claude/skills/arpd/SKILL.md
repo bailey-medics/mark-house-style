@@ -340,8 +340,11 @@ to. Nothing else.
    **When the replay stops on a conflict**, settle it as step 5 of the
    stack steps says: resolve it when both sides plainly stand, `git add`
    the files, then `just unit-continue`; stop when the two sides change
-   the same thing differently, and report the unit and the files. To give
-   up instead, `just unit-abort` puts the work back uncommitted.
+   the same thing differently, and report the unit and the files. Each
+   unit above `n` is replayed in turn, so `unit-continue` can stop again
+   at the next one: settle each the same way until it finishes. To give
+   up instead, `just unit-abort` puts the work back uncommitted, and the
+   branch as it was.
 
 7. **Push**, with `just unit-submit`, as "Push" in `branch-landing.md`
    sets out. A refused push stops the run.

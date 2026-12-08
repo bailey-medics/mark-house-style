@@ -96,7 +96,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Add the unit recipes to `/arpd`'s `allowed-tools`. Done on 8 December 2026, as an "In branch mode" section at the end of `/arpd`, reached from a new "Find out how this repository lands work" step at the top. A unit number given on a stack is an error. Giving up a conflicted amend with `just unit-abort` puts the work back uncommitted.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `06ce073`. One fix, to wording, so it has no test: an amend replays each unit above `n` in turn, so `unit-continue` can stop again at the next one, which `bats` already proves in "continue carries an amend through each conflict once it is settled". `/arpd` now says to settle each in the same way until it finishes. Its references into the stack steps, 4 for a hook, 5 for a conflict and 10 for CI, were checked and point where they should.
 
 ## Phase 6: `/f` and `/r` in branch mode
 
