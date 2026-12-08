@@ -164,6 +164,17 @@ require_not_spent() {
     esac
 }
 
+# Refuse a message git's autosquash would read as an instruction, so that
+# a later amend can never fold the wrong commits together.
+require_plain_message() {
+    case "$1" in
+        fixup!*|squash!*|amend!*)
+            fail "A unit's message cannot start with \"${1%%!*}!\": git reads that as folding one commit into another." \
+                "Say what the unit does instead."
+            ;;
+    esac
+}
+
 has_changes() {
     [ -n "$(git status --porcelain)" ]
 }
@@ -275,6 +286,7 @@ command_new() {
     branch="$(branch_name "${topic}")"
     trunk_name="$(trunk)"
 
+    require_plain_message "${message}"
     require_no_operation
 
     if ! has_changes; then
@@ -314,6 +326,7 @@ command_add() {
         usage
     fi
 
+    require_plain_message "${message}"
     require_no_operation
     require_unit_branch
 
@@ -339,6 +352,7 @@ command_amend() {
         usage
     fi
 
+    require_plain_message "${message}"
     require_no_operation
     require_unit_branch
     target="$(unit_commit "${n}")"
@@ -352,16 +366,19 @@ command_amend() {
 
     # The work is committed first, as a fixup of unit n, so a pre-commit
     # hook checks it exactly as it checks a new unit. A new message rides on
-    # an "amend!" commit, whose subject names unit n and whose body becomes
-    # unit n's whole message as it is folded in. It is written out here
-    # rather than with --fixup=amend:, which opens an editor for it.
+    # an "amend!" commit, whose body becomes unit n's whole message as it is
+    # folded in.
+    #
+    # Both name unit n by its full hash, never by its subject as
+    # `git commit --fixup` does. Autosquash matches a subject to the first
+    # unit that has it, so two units with the same subject would put the
+    # work in the wrong one.
     git add -A
 
     if [ -n "${message}" ]; then
-        git commit --quiet --allow-empty \
-            -m "amend! $(git log -1 --format=%s "${target}")" -m "${message}"
+        git commit --quiet --allow-empty -m "amend! ${target}" -m "${message}"
     else
-        git commit --quiet --fixup="${target}"
+        git commit --quiet -m "fixup! ${target}"
     fi
 
     git rev-parse HEAD > "$(git_dir)/${AMEND_MARKER}"
@@ -528,6 +545,7 @@ command_submit() {
     local trunk_name
     local number
     local subject
+    local refusal
 
     require_no_operation
     require_unit_branch
@@ -548,12 +566,19 @@ command_submit() {
     # not what this checkout last pushed or fetched, so it can never
     # overwrite a push it has not seen. --force-if-includes also refuses
     # when the remote tip was fetched but never built on here.
-    if ! git push --quiet --force-with-lease --force-if-includes \
-        --set-upstream origin "${branch}" 2>/dev/null; then
-        fail "GitHub refused the push: ${branch} there has commits this checkout has not seen." \
-            "Someone else pushed to it. Look at what they pushed before going further:" \
-            "    git fetch origin ${branch}" \
-            "    git log ${branch}..origin/${branch}"
+    if ! refusal="$(git push --quiet --force-with-lease --force-if-includes \
+        --set-upstream origin "${branch}" 2>&1)"; then
+        case "${refusal}" in
+            *"stale info"*|*"remote ref updated since checkout"*)
+                fail "GitHub refused the push: ${branch} there has commits this checkout has not seen." \
+                    "Someone else pushed to it. Look at what they pushed before going further:" \
+                    "    git fetch origin ${branch}" \
+                    "    git log ${branch}..origin/${branch}"
+                ;;
+            *)
+                fail "The push of ${branch} failed. Git said:" "${refusal}"
+                ;;
+        esac
     fi
 
     number="$(gh pr list --head "${branch}" --state open --json number \

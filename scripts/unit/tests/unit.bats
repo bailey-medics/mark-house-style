@@ -261,6 +261,57 @@ subjects() {
     [ "$(git rev-parse HEAD^{tree})" = "${before}" ]
 }
 
+@test "amend folds into the unit named, when an earlier unit has the same subject" {
+    echo "one" > one.txt
+    unit new topic "Same words"
+    echo "two" > two.txt
+    unit add "Unit two"
+    echo "three" > three.txt
+    unit add "Same words"
+    echo "more" >> three.txt
+
+    run unit amend 3
+
+    [ "${status}" -eq 0 ]
+    unit_one="$(git rev-list --reverse origin/main..HEAD | sed -n 1p)"
+    unit_three="$(git rev-list --reverse origin/main..HEAD | sed -n 3p)"
+    [ "$(git show --format= --name-only "${unit_one}")" = "one.txt" ]
+    [ "$(git show "${unit_three}:three.txt")" = "$(printf 'three\nmore')" ]
+}
+
+@test "amend rewords the unit named, when an earlier unit has the same subject" {
+    echo "one" > one.txt
+    unit new topic "Same words"
+    echo "three" > three.txt
+    unit add "Same words"
+
+    run unit amend 2 "Unit two, reworded"
+
+    [ "${status}" -eq 0 ]
+    [ "$(subjects)" = "$(printf 'Same words\nUnit two, reworded')" ]
+}
+
+@test "new and add refuse a message git would read as a fixup" {
+    echo "one" > one.txt
+
+    run unit new topic "fixup! Something"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"fixup!"* ]]
+    [ "$(git branch --show-current)" = "main" ]
+
+    unit new topic "Unit one"
+    echo "two" > two.txt
+
+    for message in "squash! Unit one" "amend! Unit one"; do
+        run unit add "${message}"
+
+        [ "${status}" -eq 1 ]
+    done
+
+    [ "$(subjects)" = "Unit one" ]
+}
+
 @test "amend refuses a unit that does not exist" {
     three_units
     echo "more" >> one.txt
@@ -501,6 +552,18 @@ subjects() {
 
     [ "${status}" -eq 1 ]
     [ "$(git --git-dir="${REMOTE}" rev-parse feature/topic)" = "${theirs}" ]
+}
+
+@test "submit shows git's own reason when GitHub refuses a push for another" {
+    three_units
+    printf '#!/bin/sh\necho "rejected by policy" >&2\nexit 1\n' > "${REMOTE}/hooks/pre-receive"
+    chmod +x "${REMOTE}/hooks/pre-receive"
+
+    run unit submit
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"rejected by policy"* ]]
+    [[ "${output}" != *"Someone else pushed"* ]]
 }
 
 @test "submit refuses on a branch whose pull request has merged" {

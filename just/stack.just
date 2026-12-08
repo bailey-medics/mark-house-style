@@ -65,10 +65,15 @@ _stack-guard:
 alias sta := stack-add
 # Add a branch on top of the current stack, committing everything
 [no-cd]
+[positional-arguments]
 stack-add name message:
     #!/usr/bin/env bash
     cd "${STACK_REPO:-.}"
     set -euo pipefail
+    message="$2"
+    # The message arrives as "$@", with [positional-arguments], never as
+    # "{{message}}", which just pastes into this script before bash reads it,
+    # so a backtick in the message would run as a command.
     just -g _stack-guard
 
     # Refuse to stack on a branch whose pull request has merged. The
@@ -104,7 +109,7 @@ stack-add name message:
     # this one command rather than three. The message is required: without
     # -m, gh opens an editor, and a recipe that sometimes opens an editor
     # hangs in a script.
-    gh stack add -A -m "{{message}}" "${branch}"
+    gh stack add -A -m "${message}" "${branch}"
     python3 "{{stack_scripts}}"/stack-status.py
 
 
@@ -356,10 +361,15 @@ stack-move direction="":
 alias stn := stack-new
 # Start a new stack: create the bottom branch, commit everything, draw it
 [no-cd]
+[positional-arguments]
 stack-new name message:
     #!/usr/bin/env bash
     cd "${STACK_REPO:-.}"
     set -euo pipefail
+    message="$2"
+    # The message arrives as "$@", with [positional-arguments], never as
+    # "{{message}}", which just pastes into this script before bash reads it,
+    # so a backtick in the message would run as a command.
     branch="$(just -g _stack-branch-name '{{name}}')"
 
     # init adopts the branch it creates as the bottom of a new stack, based
@@ -414,7 +424,7 @@ stack-new name message:
     # tree across branches is done by committing what is ready and leaving
     # the rest for the branch above.
     git add -A
-    git commit -m "{{message}}"
+    git commit -m "${message}"
     python3 "{{stack_scripts}}"/stack-status.py
 
 
@@ -849,10 +859,15 @@ stack-sync scope="":
 alias stu := stack-update
 # Fold changes into this branch's last commit (message optional, to reword it)
 [no-cd]
+[positional-arguments]
 stack-update message="":
     #!/usr/bin/env bash
     cd "${STACK_REPO:-.}"
     set -euo pipefail
+    message="${1:-}"
+    # The message arrives as "$@", with [positional-arguments], never as
+    # "{{message}}", which just pastes into this script before bash reads it,
+    # so a backtick in the message would run as a command.
 
     # The counterpart to stack-new, which creates a branch. This one revises the branch already checked out - the ordinary case when
     # a review comment, or a second pass over generated code, changes a unit
@@ -875,7 +890,7 @@ stack-update message="":
     # needs and a stack does on every submit anyway.
     if git diff --quiet && git diff --cached --quiet && \
        [ -z "$(git ls-files --others --exclude-standard)" ] && \
-       [ -z "{{message}}" ]; then
+       [ -z "${message}" ]; then
         echo "Nothing to fold in - the working tree is clean." >&2
         echo "  Pass a message to reword the last commit on its own." >&2
         exit 1
@@ -885,8 +900,8 @@ stack-update message="":
     # included, so the two cannot differ in what they quietly leave behind.
     git add -A
 
-    if [ -n "{{message}}" ]; then
-        git commit --amend -m "{{message}}"
+    if [ -n "${message}" ]; then
+        git commit --amend -m "${message}"
     else
 
         # --no-edit keeps the existing message rather than opening an editor,

@@ -31,7 +31,14 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Add the recipes to `stack-help`'s list, or a `unit-help` beside it, and to the `README.md` section on the shared recipes. Nothing calls them yet, so no repository changes how it lands.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `3466574`. Four fixes, each with a failing test first:
+
+  - **An amend could land in the wrong unit.** `git commit --fixup` names a unit by its subject, and autosquash folds into the first unit with that subject, so with two units both called "Same words", work meant for unit 3 went into unit 1. Fixups and rewords now name the unit by its full hash.
+  - **A unit's message could read as a fixup.** A message starting `fixup!`, `squash!` or `amend!` would be folded into another unit by the next amend. `unit-new`, `unit-add` and `unit-amend` now refuse one.
+  - **A refused push always blamed someone else.** Any push failure said "Someone else pushed to it". Now only a lease refusal says that; anything else shows git's own reason.
+  - **The stack recipes ran backticks in a message as commands.** `stack-new`, `stack-add` and `stack-update` pasted `"{{message}}"` into their scripts, the same fault Phase 1 avoided in the unit recipes, so a message such as ``fix: `x` y`` ran `x` as a command. They now take the message with `[positional-arguments]`, tested through `stack-update` in `scripts/stack/tests/stack-messages.bats`.
+
+  Not fixed, and left as a known edge: a merge commit on a unit branch, such as one made by GitHub's "Update branch" button, counts as a unit in `unit-log`, and the next amend or sync flattens it. The push lease refuses to overwrite such a branch, so it fails safe and says so.
 
 ## Phase 2: A third landing mode
 
