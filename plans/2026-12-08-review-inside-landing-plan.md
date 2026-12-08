@@ -158,7 +158,7 @@ before anything is pushed, and is reported as a failure, never as
 
 ## Phase 3: `/crpd` reviews the unit before committing it
 
-- [ ] Add "Review the unit" to `claude/skills/landing.md`, shared by both
+- [x] Add "Review the unit" to `claude/skills/landing.md`, shared by both
       skills and both modes. It says to read `/r`'s instructions with
       `readlink -f ~/.claude/skills/r/SKILL.md` and follow steps 2 to 7
       as `/r fix` does, on the scope the calling skill gives, with these
@@ -183,25 +183,25 @@ before anything is pushed, and is reported as a failure, never as
         goes in its `### Risks`.
       - **A fix is part of the unit.** It is made before the unit's
         commit and lands with it.
-- [ ] Reconcile "Run the tests" and "Stopping" in `landing.md` with it: a
+- [x] Reconcile "Run the tests" and "Stopping" in `landing.md` with it: a
       test that fails before the review starts still stops the run, as
       now, while a test the review writes to prove a finding is expected
       to fail first and is the review working.
-- [ ] Reconcile "Do not judge the work. Commit it." in
+- [x] Reconcile "Do not judge the work. Commit it." in
       `claude/skills/crpd/SKILL.md`: the review is a fixed list run on
       every unit, not a judgement on whether the unit should land, and a
       finding never decides that.
-- [ ] Add the review to `/crpd` as a step before the commit, in both the
+- [x] Add the review to `/crpd` as a step before the commit, in both the
       stack steps and "In branch mode", with the scope "the uncommitted
       work alone": `git diff`, `git diff --cached` and every untracked
       file, not the branch below it. Then the targeted tests run as now,
       over the unit with its fixes in.
-- [ ] Teach `/r` that scope, in its step 1: when a landing skill calls it,
+- [x] Teach `/r` that scope, in its step 1: when a landing skill calls it,
       the unit is whatever that skill names, and its report goes where
       that skill says.
-- [ ] Add to `/crpd`'s `allowed-tools` what the review needs: `just
+- [x] Add to `/crpd`'s `allowed-tools` what the review needs: `just
       render`, `just -g render`, and the targeted test commands the
-      repository sections name.
+      repository sections name. Done on 8 December 2026. The review sits at the end of `/crpd`'s step 1 on a stack and step 2 in branch mode, not as a step of its own, so the step numbers that `/arpd` and the branch steps point to stay the same. Besides the findings, one bullet in the unit's risks says what was rendered, so a reviewer knows the pages were looked at. `/r`'s rule that it never commits now says a landing skill's own rules hold when it follows these steps. `allowed-tools` gains `docker compose port`, `./s/up`, `./s/seed-demo` and the targeted test commands of Turva and Quill Medical.
 
 ## Phase 4: `/arpd` reviews the amended unit before pushing
 

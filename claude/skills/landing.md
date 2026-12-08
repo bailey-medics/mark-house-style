@@ -14,7 +14,7 @@ the file for the way the repository lands work, which
 
 Everything the two skills do the same way, in either mode, is here, once,
 so they cannot drift apart: the rules on what a run may do, the tests,
-and the pull request description. The mode's file says what is particular
+the review of the unit, and the pull request description. The mode's file says what is particular
 to it, and each skill's own file says only what differs between the two
 skills.
 
@@ -153,12 +153,54 @@ duplicates that, unless the repository's instructions say otherwise.
 
 If a test fails, stop and report it. Fixing it is a code change nobody has
 reviewed, and by this point the unit is being landed rather than built.
+A test that "Review the unit" writes to prove a finding is different: it
+is meant to fail first, and seeing it fail is the review working. It
+stops the run only if it still fails after the review's two attempts at
+a fix, and then the review records it rather than stopping.
 
 This is narrower than it sounds, and it does not contradict
 `/f`, which says to fix a failing test. That is
 the build phase, where fixing it is the work. This is the landing phase,
 reached because a human ran the skill - so a test failing here means
 the work was finished with a red test, which a human should see.
+
+## Review the unit
+
+Every run reviews its unit before anything is pushed, in every
+repository and in both modes, as `/r fix` does. Read `/r`'s instructions
+with `readlink -f ~/.claude/skills/r/SKILL.md`, and follow its steps 2
+to 7 on the scope the skill names: `/crpd` reviews the uncommitted work
+alone, before its commit, and `/arpd` reviews the whole amended unit,
+before its push. These differences hold:
+
+- **Rendering is compulsory where the unit changes what a person sees.**
+  Use the render command the repository's "For the shared skills"
+  section names, after starting what it needs, as its line says: a
+  stopped dev stack or Storybook is started, never a reason to skip.
+  Look at the pictures as well as reading `report.md`: a label cut off
+  inside its button is in the picture, not the measurements.
+- **A render that still fails stops the run before anything is
+  pushed.** The page would not load, sign-in failed, or the page erred
+  before it drew. In `/crpd` that is before the commit, so the unit and
+  any fixes the review made stay uncommitted in the worktree. The reply
+  opens with the failure: what would not render, and what it said. It is
+  a failure under "The final reply", never `Done.`, and `/f` stops on it.
+- **Where the section names no render command yet**, write "Not checked:
+  no render command yet" in the unit's risks, and carry on.
+- **Fix what is confirmed.** Each Confirmed or Likely finding that needs
+  no decision is fixed as `/r fix` does: a failing test first, then the
+  fix, then the targeted tests. The fix is part of the unit and lands
+  with it.
+- **A finding never stops the run.** A fixed one becomes a bullet under
+  the unit's decisions to check, naming the test that proves it. A
+  Question becomes a question there, for the person to decide. One still
+  failing after two attempts is put back as it was and recorded there as
+  "Not fixed", with what would show it.
+- **The report is the description**, not a reply in the chat. Besides
+  the findings, one bullet in the unit's risks says what the review
+  rendered, at which widths and schemes, or why nothing needed it.
+- **Never ask about a finding mid-run.** The review exists so a run can
+  land a unit it has looked at hard without anyone at the keyboard.
 
 ## Check you are not overwriting a human
 
@@ -640,6 +682,7 @@ failures:
 - **A step did not finish**, such as an image that would not upload or a
   description that could not be posted.
 - **A test or gate could not run.** Never reply `Done.` over one.
+- **The review's render failed**, as "Review the unit" sets out.
 - **A check the run waited for is still red**, after its two attempts.
 
 Never reply `Done.` to hide a failure, however small.
@@ -660,6 +703,9 @@ The stopping conditions in both skills are all of the first kind: no
 stack, a stack spanning worktrees, a failing test, an ambiguous pull
 request. None of them is about what the work is, where it lives, or
 whether it looks ready. Those are settled by the skill having been run.
+The review's findings are not stopping conditions either: they are
+fixed or written down, and the unit lands. Only a render that fails
+stops the run.
 
 **Writing the final reply ends the run, and ends what it authorised.** From
 that point the branch is the user's, not yours: no further commit, no

@@ -2,7 +2,7 @@
 name: crpd
 description: "Commit, rebase, push and describe one unit of work: a new stacked branch, or the next commit on a piece of work's one pull request, as the repository lands work"
 argument-hint: "[repo] [draft|ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(git switch:*), Bash(just stack-add:*), Bash(just stack-new:*), Bash(just stack-fresh:*), Bash(just stack-sync:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(STACK_REPO=* just stack-*), Bash(git -C *), Bash(just validate-teaching:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-add:*), Bash(just -g stack-new:*), Bash(just -g stack-fresh:*), Bash(just -g stack-sync:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-new:*), Bash(just unit-add:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-new:*), Bash(just -g unit-add:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just unit-*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*)
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(git switch:*), Bash(just stack-add:*), Bash(just stack-new:*), Bash(just stack-fresh:*), Bash(just stack-sync:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(STACK_REPO=* just stack-*), Bash(git -C *), Bash(just validate-teaching:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-add:*), Bash(just -g stack-new:*), Bash(just -g stack-fresh:*), Bash(just -g stack-sync:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-new:*), Bash(just unit-add:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-new:*), Bash(just -g unit-add:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just unit-*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/test:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*), Bash(just ub:*), Bash(just uf:*), Bash(just ts:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh stack unstack:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 ---
 
@@ -189,6 +189,13 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
    purpose is to turn uncommitted work into one. Say so and stop. To
    re-describe a pull request whose work is already committed, edit it
    directly rather than running this.
+
+   **Then review the unit, before anything is committed**, as "Review the
+   unit" in the shared rules sets out. The scope is the uncommitted work
+   alone: `git diff`, `git diff --cached` and every untracked file from
+   `git status --short`, never the branches below it. Its fixes join the
+   uncommitted work, so step 2 commits them with the unit. A render that
+   fails stops the run here, with nothing committed.
 
 2. **Put the work on its own new branch.**
 
@@ -394,8 +401,13 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
    - **Whether it is ready.** It is, because the command was run.
 
    So: no asking, no splitting, no suggesting a different branch or
-   directory, no "I stopped because". The only thing you read the diff for
-   is naming the branch and writing the description.
+   directory, no "I stopped because". You read the diff to name the
+   branch, to write the description, and for the review in step 1.
+
+   **The review is not judging the work.** It is a fixed list run on every
+   unit, whoever wrote it, and it decides nothing about whether the unit
+   lands: it fixes what it confirms and writes down the rest, and the unit
+   lands either way. Only a render that fails stops it.
 
    **Read every file you are about to commit**, as you must for anything
    you distribute - but read it to describe it, never to decide whether it
@@ -452,6 +464,10 @@ as they do on a stack.
 
 2. **Stop if there is nothing to commit**: `git status --short`. A clean
    tree means there is no unit to land.
+
+   **Then review the unit, before committing it**, as step 1 of the stack
+   steps says: the uncommitted work alone, never the units below it, with
+   its fixes joining the work that step 3 commits.
 
 3. **Commit the unit.**
 

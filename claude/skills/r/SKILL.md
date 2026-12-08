@@ -45,6 +45,10 @@ imports the global one, run them as written; anywhere else, run them as
 - **A finding that needs a person's decision is never fixed here.** That
   covers behaviour somebody chose on purpose, new interface, a new
   dependency, and a changed rule. It goes in the report as a question.
+- **When `/crpd` or `/arpd` follows these steps**, as their shared rules
+  say, that skill does the landing, and its rules on committing and
+  pushing hold instead of these. The steps here still decide what is
+  read, attacked, rendered, proved and fixed.
 
 ## 1. Find what the branch changes
 
@@ -66,6 +70,11 @@ files.
   `--stat` for the patch.
 - **Add uncommitted work.** `git status --short` lists it, and a new file
   that is not yet tracked counts as changed.
+- **When a landing skill names the scope, use it instead.** `/crpd`
+  reviews the uncommitted work alone, before committing it, and `/arpd`
+  the whole unit it has just amended. Its report goes where that skill
+  says, the unit's part of the description, not the chat, and skip the
+  one-line announcement.
 - **On `main` with nothing uncommitted, or with nothing changed**, say
   there is nothing to review and stop.
 
