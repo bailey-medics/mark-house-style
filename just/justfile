@@ -22,6 +22,7 @@ house := home_directory() / "github" / "mark-house-style"
 # just cc.
 import '~/github/mark-house-style/just/banners.just'
 import '~/github/mark-house-style/just/remote-desktop.just'
+import '~/github/mark-house-style/just/render.just'
 import '~/github/mark-house-style/just/session.just'
 import '~/github/mark-house-style/just/stack.just'
 import '~/github/mark-house-style/just/unit.just'

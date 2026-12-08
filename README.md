@@ -52,14 +52,22 @@ points the tab-topic and notification hooks at the scripts here.
 - **`projects/`** - additions for one repository, such as `projects/turva/`.
 - **`just/justfile`** - personal recipes; each runs in the repository it is
   called from. Topics another repository may want, the banners and the
-  remote desktop, the tmux sessions, stacked pull requests, unit branches
-  and the update checks, are in files of their own: `just/banners.just`,
-  `just/remote-desktop.just`, `just/session.just`, `just/stack.just`,
+  remote desktop, rendering for review, the tmux sessions, stacked pull
+  requests, unit branches and the update checks, are in files of their
+  own: `just/banners.just`, `just/remote-desktop.just`,
+  `just/render.just`, `just/session.just`, `just/stack.just`,
   `just/unit.just` and `just/updates.just`. The main justfile loads them.
   `just/unit.just` is the stack recipes' sibling, for a repository that
   does not stack: a piece of work is one `feature/<topic>` branch with one
   commit per unit and one pull request. `just -g unit-help` lists its
   recipes, and `just -g unit-test` runs their tests.
+  `just/render.just` draws pages and stories in a real browser for a
+  review: `just render --from frontend --out <folder> <address>` renders
+  each address at 320, 390, 768 and 1440 wide, in light and dark, and at
+  200% zoom, then writes the pictures and a `report.md` of sideways
+  overflow, console errors, failed requests and a keyboard pass. It uses
+  the repository's own Playwright, and `just -g render-test` runs its
+  tests with `RENDER_PLAYWRIGHT_FROM` naming where Playwright is.
   A repository usually loads the whole global justfile with one `import?`
   line; one whose own recipes clash, such as Quill Medical's, loads just
   the files it needs instead.
