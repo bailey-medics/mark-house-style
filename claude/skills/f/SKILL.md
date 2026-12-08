@@ -439,6 +439,10 @@ the recipes and the description follow.
 
   - **A unit branch whose pull request is open** - the plan carries on
     there. Carry on.
+  - **A unit branch with no pull request yet**, such as one a run left
+    after committing and before its first push - carry on there too. The
+    next `/crpd` pushes it and opens the pull request. If a person closed
+    its pull request without merging, `/crpd` stops and says so.
   - **A unit branch whose pull request has merged** - ask GitHub with
     `gh pr list --head <branch> --state merged`. Then `just stack-fresh`,
     which only moves the checkout to the tip of `origin/main` and carries

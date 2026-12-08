@@ -108,7 +108,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Teach `/r` the unit branch: with `just unit-check` exiting 0, it reviews one unit's own change with `just unit-files <n> p`, the last unit by default, never the whole branch against `main`. Done on 8 December 2026. `/f` has a third kind of run, a one pull request run, with its own "One pull request" section beside "Straight to `main`", which replaces the stack steps for it. `/r` takes a unit number, as `/r fix 3`, and its blocked list now includes `unit-amend` and `unit-submit`, so a review can never land anything.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `6afb740`. One fix, to wording, so it has no test: `/f`'s check before building named a unit branch with an open pull request, but not one with none yet, such as a run leaves when it stops after committing and before its first push. That fell to "any other branch" and would have stopped the run. It now carries on there.
 
 ## Phase 7: Turn branch mode on for Turva
 
