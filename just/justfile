@@ -73,6 +73,21 @@ turva-link:
     @"{{house}}"/scripts/turva-link.sh
 
 
+alias to := turva-open
+# Open this Turva worktree's app on the remote desktop, at <worktree>.localhost:<port>, so each keeps its own sign-in
+[no-cd]
+[positional-arguments]
+turva-open path="/safety-files":
+    @"{{house}}"/projects/turva/open/turva-open.sh "$1"
+
+
+alias tot := turva-open-test
+# Run turva-open's tests
+[no-cd]
+turva-open-test:
+    bats "{{house}}/projects/turva/open/tests"
+
+
 # Worktrees for builds
 #
 # Finding a free worktree or making one, and starting a build in it. See
