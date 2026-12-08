@@ -156,7 +156,11 @@ and `/arpd` amends the stacked branch checked out and rebases the
 branches above. In one pull request per piece of work, such as Turva's,
 `/crpd` adds the unit as the next commit on the piece of work's branch,
 opening its one draft pull request with the first, and `/arpd 3` folds
-the work into unit 3 and replays the units above it. What the two share, such as the Never list and how a pull request
+the work into unit 3 and replays the units above it. Either way, each
+reviews the unit before anything is pushed, as `/r fix` does: it renders
+what a person sees with the repository's render command, fixes what it
+confirms with a failing test first, and writes the rest into the unit's
+description. A render that fails stops the run before the push. What the two share, such as the Never list and how a pull request
 is described, is written once in `claude/skills/landing.md`, which both
 read first, with what is particular to stacks in
 `claude/skills/stack-landing.md` and to one pull request per piece of work

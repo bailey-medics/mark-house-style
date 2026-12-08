@@ -17,6 +17,10 @@ for the same fault.
 
 It runs on the branch the worktree is on.
 
+`/crpd` and `/arpd` follow these steps on every unit they land, in every
+repository, so a person runs `/r` by hand to look again, or on a branch
+that landed another way.
+
 - **`/r` reports, and changes nothing.**
 - **`/r fix` also fixes what it confirms**, failing test first, and leaves
   the fixes uncommitted.

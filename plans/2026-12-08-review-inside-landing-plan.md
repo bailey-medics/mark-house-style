@@ -226,19 +226,19 @@ before anything is pushed, and is reported as a failure, never as
 
 ## Phase 5: `/f`, `/r` and the plans rely on it
 
-- [ ] Say in `claude/skills/f/SKILL.md` that `/crpd` and `/arpd` review
+- [x] Say in `claude/skills/f/SKILL.md` that `/crpd` and `/arpd` review
       every unit, so `/f` runs no review of its own. A plan that still has
       a "review this phase as `/r fix` does" step is ticked by `/f` once
       `/crpd` has landed the phase, with a note that the landing's review
       covered it, so older plans run without reviewing each unit twice.
-- [ ] Write the second open question's answer into `/f`'s "Stopping": a
+- [x] Write the second open question's answer into `/f`'s "Stopping": a
       browser check that could not run stops the run with the unit left
       uncommitted, and the report opens with it, above the units that
       did land.
-- [ ] Say in `/r`'s opening that `/crpd` and `/arpd` now run it on every
+- [x] Say in `/r`'s opening that `/crpd` and `/arpd` now run it on every
       unit, so a person runs it by hand to look again, or on a branch that
       landed another way.
-- [ ] Update `README.md`'s account of `/crpd`, `/arpd` and `/r`.
+- [x] Update `README.md`'s account of `/crpd`, `/arpd` and `/r`. Done on 8 December 2026. `/cp` does not review, so in a main run, like this plan's own, a plan's review step is still followed as written; only `/crpd` and `/arpd` replace it.
 
 ## Decisions
 

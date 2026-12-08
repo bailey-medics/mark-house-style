@@ -395,6 +395,14 @@ Then, for each unit in the plan:
    request. Always pass `draft`: without it `/crpd` marks the pull request
    ready.
 
+   **`/crpd` reviews the unit first**, as `/r fix` does, and renders what
+   a person sees, before it commits anything. So `/f` runs no review of
+   its own. Where an older plan still has a step such as "review this
+   phase as `/r fix` does", tick it once `/crpd` has landed the phase,
+   noting beside it that the landing's review covered it, so no unit is
+   reviewed twice. A fix to an earlier unit goes through `/arpd`, which
+   reviews the amended unit the same way.
+
 4. **Check the stack's CI, and fix anything red before the next unit.**
    Run `gh pr checks` on every open pull request in the stack;
    `just stack-log-long` lists them.
@@ -474,10 +482,9 @@ the recipes and the description follow.
   - **Say what was fixed in that unit's section**, under
     `### Decisions to check`.
 
-- **A phase's review step folds its fixes into that phase's commit**
-  with `just unit-amend <n>`, where the plan asks for one, then
-  `just unit-submit`, and the unit's section is brought up to date as
-  `/arpd` would.
+- **`/crpd` reviews each unit before committing it**, as in a pull
+  request run, so a plan's own review step is ticked with a note rather
+  than run again.
 
 - **At the end of the plan, wait for every check on the pull request to
   finish**, with a Monitor or a background until-loop, fix anything red
@@ -519,6 +526,9 @@ stops for the same reasons.
   check the run for the commit just pushed, after the next unit as for a
   stack. A real failure is fixed with a new unit through `/cp`, never by
   amending or force pushing.
+- **`/cp` does not review.** A plan's own review step, such as "review
+  this phase as `/r fix` does", is still followed as written in a main
+  run, and its fixes land through `/cp`.
 - **The report lists each commit**, its repository, short hash and
   subject, in place of the stack.
 
@@ -540,6 +550,11 @@ Stop and report - do not carry on to the next unit - when:
   be moved to `main` - see "Before building".
 - A CI check is still red after two attempts to fix it, or GitHub's
   tooling fails the same job twice.
+- **`/crpd` or `/arpd` could not render the unit for its review.** The
+  unit is left uncommitted, or an amend unpushed, and nothing unseen
+  reaches GitHub. Fail loudly: the report opens with what would not
+  render and what it said, above the units that did land. A finding the
+  review made is never a reason to stop: it is fixed or written down.
 - You reach the end of the plan, and every check on the stack, or on
   `main` in a main run, has finished.
 
