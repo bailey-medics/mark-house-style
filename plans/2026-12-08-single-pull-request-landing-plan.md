@@ -120,7 +120,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Update `README.md`'s account of `/crpd` and `/arpd`, which describes only stacks. This phase changes how Turva lands work from the next run on, in every Turva checkout at once, which is the change the plan exists for.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `c15dbb1`. Nothing to fix. `landing-mode.sh` now prints `branch` for Turva, `pr` for Quill Medical and `main` for mark-house-style. In the `turva-2` worktree, `just unit-check` exits 0 on #275's branch, and `just unit-log` lists its 17 units, the draft pull request, and that `main` has moved on by four commits. Each Turva worktree's read-only copy of `turva.md` refreshes at its next session start, but the mode does not wait for that, because `landing-mode.sh` reads this repository's GitHub `main`.
 
 ## Decisions
 
