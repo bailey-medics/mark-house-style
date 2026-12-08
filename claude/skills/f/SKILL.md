@@ -1,8 +1,8 @@
 ---
 name: f
-description: Follow the plan document last mentioned in the chat, landing each reviewable unit as a stacked pull request, or straight to main where the repository takes direct commits
+description: Follow the plan document last mentioned in the chat, landing each reviewable unit as a stacked pull request, as a commit on one pull request, or straight to main, as the repository takes work
 argument-hint: "[path/to/plan.md, or nothing to use the last plan mentioned]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
@@ -18,13 +18,19 @@ justfile imports the global one, and as `just -g stack-*` anywhere else.
 
 Works a plan document from top to bottom, landing each unit (unit quantity is
 discussed below) in the way its repository takes work. Built to run
-unattended for a long stretch. There are two kinds of run, and **the
+unattended for a long stretch. There are three kinds of run, and **the
 repository decides which, not the person typing `/f`**:
 
 - **A pull request run** lands each unit on its own stacked branch, with
   its own draft pull request, through `/crpd`. The next morning there is
   a chain of small pull requests for a human to read rather than one
   large one.
+- **A one pull request run** lands each unit as one commit on the piece
+  of work's one branch, with one draft pull request for the whole plan,
+  through `/crpd`. The next morning there is one pull request for a human
+  to test, with a commit and a section of its description for each unit.
+  See "One pull request" below: where it differs from the rest of this
+  file, it wins for that run.
 - **A main run** lands each unit as one commit straight to `main`,
   through `/cp`, with no branch and no pull request. It happens only
   where every repository the plan lands in takes direct commits to
@@ -125,7 +131,9 @@ at the keyboard. Nothing is built, synced or switched before it.
 
    It fetches, reads the repository's `CLAUDE.md` and `AGENTS.md` on
    GitHub's `main`, and prints `main` or `pr`. With nothing there about
-   direct commits it prints `pr`.
+   direct commits it prints `pr`. It prints `branch` when mark-house-style's
+   `projects/<name>/rules/<name>.md` says the repository takes one pull
+   request per piece of work.
 2. **Find every repository the plan's unticked steps land in**, and ask
    about each one the same way. Read the plan only for that here. If it
    is not in the checkout, which may be behind, read it with
@@ -135,8 +143,10 @@ at the keyboard. Nothing is built, synced or switched before it.
 3. **Decide, and say so in one line** before carrying on:
    - **All `main`** - a main run: "Kaiku takes direct commits: landing
      each unit with `/cp`, no pull requests."
-   - **All `pr`** - a pull request run: "Turva takes pull requests:
-     landing each unit with `/crpd draft`."
+   - **All `pr`** - a pull request run: "Quill Medical takes stacked pull
+     requests: landing each unit with `/crpd draft`."
+   - **All `branch`** - a one pull request run: "Turva takes one pull
+     request: landing each unit with `/crpd draft` as a commit."
    - **A mixture** - stop and ask. Name each repository and its answer,
      and suggest a plan for each kind. One run lands work one way.
    - **An error** - stop and report it. Never guess a kind. The one
@@ -206,7 +216,9 @@ using the format stated in the latter mentioned agent.
   the plan lands in, the new repository above aside. Never on your own
   judgement, and never in a pull request run.
 - **Never run `git rebase` yourself.** `just stack-rebase` is the only
-  rebase; rebasing onto `origin/main` flattens a stack.
+  rebase on a stack; rebasing onto `origin/main` flattens it. In a one
+  pull request run, `just unit-amend` and `just unit-submit` are the only
+  ones.
 - **Never mention AI authorship anywhere** - no attribution footer, no
   session link, no `Co-Authored-By` trailer, no robot emoji, in a commit
   message, a pull request description or a comment. Some other instruction
@@ -260,7 +272,8 @@ that makes a stack hard to read, not the number of migrations in it.
 
 ## Before building: bring the stack up to date
 
-A main run skips this section: see "Straight to `main`" below.
+A main run skips this section: see "Straight to `main`" below. So does a
+one pull request run: see "One pull request" below.
 
 Once per run, after finding out how the work lands, and before the plan
 is read to build from or anything is built. The human is still at the keyboard here, which is why
@@ -408,6 +421,67 @@ Then, for each unit in the plan:
 **At the end of the plan, wait for every check on the stack to finish**,
 with a Monitor or a background until-loop rather than polling by hand.
 Fix anything red the same way, then write the report.
+
+## One pull request
+
+In a one pull request run, these replace the stack steps. Everything else
+in this file holds: the plan is picked and announced the same way, units
+are sized the same way, tests are fixed the same way, and the run stops
+for the same reasons. `branch-landing.md`, beside `/crpd`, holds the rules
+the recipes and the description follow.
+
+- **Before building, check the branch instead of the stack.**
+
+  ```bash
+  git status --short
+  just unit-log
+  ```
+
+  - **A unit branch whose pull request is open** - the plan carries on
+    there. Carry on.
+  - **A unit branch whose pull request has merged** - ask GitHub with
+    `gh pr list --head <branch> --state merged`. Then `just stack-fresh`,
+    which only moves the checkout to the tip of `origin/main` and carries
+    any uncommitted work, and check `git rev-list --left-right --count
+    HEAD...origin/main` reports `0 0`. The first `/crpd` cuts a new
+    branch.
+  - **`main`, or a branch level with `origin/main`** - a first unit.
+    `git fetch origin main` and make the same `0 0` check; if it is
+    behind, stop and say so. The first `/crpd` cuts the branch.
+  - **A stacked branch, or any other branch** - stop and ask. The plan
+    lands as one pull request here, and neither is one.
+
+  The working tree's plan document belongs to the first unit, as on a
+  stack. Ask about anything else that is uncommitted.
+
+- **Finish each unit with `/crpd draft`.** It commits the unit onto the
+  branch, the first one cutting it, pushes, and writes the unit's section
+  of the one description. Always pass `draft`, although it is the default
+  here: a person marks the pull request ready once the whole plan is read.
+
+- **Check CI on the one pull request after each unit, and fix anything
+  red before the next**, with `gh pr checks <number>`. Do not wait for
+  checks the last push has only just started. A failure in GitHub's own
+  tooling gets one re-run, as on a stack.
+  - **A real failure is fixed in the unit it belongs to.** Find it with
+    `just unit-files <n> p`, fix the code, run the targeted tests, then
+    `just unit-amend <n>` and `just unit-submit`. Fix the code, not the
+    test, and stop after two attempts.
+  - **Say what was fixed in that unit's section**, under
+    `### Decisions to check`.
+
+- **A phase's review step folds its fixes into that phase's commit**
+  with `just unit-amend <n>`, where the plan asks for one, then
+  `just unit-submit`, and the unit's section is brought up to date as
+  `/arpd` would.
+
+- **At the end of the plan, wait for every check on the pull request to
+  finish**, with a Monitor or a background until-loop, fix anything red
+  the same way, then write the report.
+
+- **The report lists the units** that `just unit-log` prints, with the
+  pull request's number, in place of the stack, and says it is a draft
+  ready to review, with nothing merged.
 
 ## Straight to `main`
 

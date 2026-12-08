@@ -100,13 +100,13 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 ## Phase 6: `/f` and `/r` in branch mode
 
-- [ ] Add `branch` to `/f`'s "find out how the work lands" step, announced as "Turva takes one pull request: landing each unit with `/crpd draft` as a commit". A mixture of modes across the plan's repositories still stops the run.
+- [x] Add `branch` to `/f`'s "find out how the work lands" step, announced as "Turva takes one pull request: landing each unit with `/crpd draft` as a commit". A mixture of modes across the plan's repositories still stops the run.
 
-- [ ] Give `/f` a "before building" for `branch` mode, in place of the stack checks: on a unit branch with an open pull request, carry on; on a unit branch whose pull request has merged, start again from `origin/main` with `just stack-fresh`, which only moves the checkout and carries the work; on `main` or level with it, the first `/crpd` cuts the branch.
+- [x] Give `/f` a "before building" for `branch` mode, in place of the stack checks: on a unit branch with an open pull request, carry on; on a unit branch whose pull request has merged, start again from `origin/main` with `just stack-fresh`, which only moves the checkout and carries the work; on `main` or level with it, the first `/crpd` cuts the branch.
 
-- [ ] In `branch` mode, `/f` checks CI on the one pull request after each unit and fixes red with `just unit-amend <n>`, and its per-phase review step folds fixes into that phase's commit the same way.
+- [x] In `branch` mode, `/f` checks CI on the one pull request after each unit and fixes red with `just unit-amend <n>`, and its per-phase review step folds fixes into that phase's commit the same way.
 
-- [ ] Teach `/r` the unit branch: with `just unit-check` exiting 0, it reviews one unit's own change with `just unit-files <n> p`, the last unit by default, never the whole branch against `main`.
+- [x] Teach `/r` the unit branch: with `just unit-check` exiting 0, it reviews one unit's own change with `just unit-files <n> p`, the last unit by default, never the whole branch against `main`. Done on 8 December 2026. `/f` has a third kind of run, a one pull request run, with its own "One pull request" section beside "Straight to `main`", which replaces the stack steps for it. `/r` takes a unit number, as `/r fix 3`, and its blocked list now includes `unit-amend` and `unit-submit`, so a review can never land anything.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 

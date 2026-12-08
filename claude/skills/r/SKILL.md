@@ -1,9 +1,9 @@
 ---
 name: r
 description: Review the branch the worktree is on for the edge-case bugs a diff review misses - read each touched file whole, attack it with a fixed list, and fix the class, not the instance
-argument-hint: "[fix]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git show:*), Bash(git ls-files:*), Bash(git grep:*), Bash(just stack-check), Bash(just stack-files:*), Bash(just -g stack-check), Bash(just -g stack-files:*)
-disallowed-tools: Bash(git commit:*), Bash(git push:*), Bash(git rebase:*), Bash(git reset:*), Bash(git stash:*), Bash(git switch:*), Bash(git checkout:*), Bash(git merge:*), Bash(git cherry-pick:*), Bash(just stack-update:*), Bash(just stu:*), Bash(just stack-submit:*), Bash(just -g stack-update:*), Bash(just -g stu:*), Bash(just -g stack-submit:*), Bash(gh pr create:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr comment:*), Bash(gh pr review:*), Bash(gh pr merge:*), Bash(gh stack merge:*)
+argument-hint: "[fix] [unit number]"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git show:*), Bash(git ls-files:*), Bash(git grep:*), Bash(just stack-check), Bash(just stack-files:*), Bash(just -g stack-check), Bash(just -g stack-files:*), Bash(just unit-check), Bash(just unit-files:*), Bash(just unit-log:*), Bash(just -g unit-check), Bash(just -g unit-files:*), Bash(just -g unit-log:*)
+disallowed-tools: Bash(git commit:*), Bash(git push:*), Bash(git rebase:*), Bash(git reset:*), Bash(git stash:*), Bash(git switch:*), Bash(git checkout:*), Bash(git merge:*), Bash(git cherry-pick:*), Bash(just stack-update:*), Bash(just stu:*), Bash(just stack-submit:*), Bash(just -g stack-update:*), Bash(just -g stu:*), Bash(just -g stack-submit:*), Bash(just unit-amend:*), Bash(just unit-submit:*), Bash(just -g unit-amend:*), Bash(just -g unit-submit:*), Bash(gh pr create:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr comment:*), Bash(gh pr review:*), Bash(gh pr merge:*), Bash(gh stack merge:*)
 disable-model-invocation: true
 ---
 
@@ -37,8 +37,9 @@ imports the global one, run them as written; anywhere else, run them as
 ## Nothing lands from here
 
 - **Never commit, amend, push, rebase, switch branch or touch a pull
-  request.** Landing a fix is a separate act: `/crpd`, `/arpd`, or
-  `just stu` on a stacked branch, when the person asks.
+  request.** Landing a fix is a separate act: `/crpd`, `/arpd`,
+  `just stu` on a stacked branch, or `just unit-amend <n>` on a unit
+  branch, when the person asks.
 - **`/r` alone edits no file.** Only `/r fix` edits, and only to fix a
   finding and test it.
 - **A finding that needs a person's decision is never fixed here.** That
@@ -54,6 +55,12 @@ files.
   each branch's patch against its own parent. Read only the part for the
   branch checked out. Never diff a stacked branch against `main`: that
   replays every unit below it.
+- **On a unit branch** (`just unit-check` exits 0), one branch with one
+  commit per unit: review one unit, the number given after `fix` or on
+  its own, such as `/r fix 3`, or the last unit when none is. `just
+  unit-files <n> p` prints its patch against the unit below it, and
+  `just unit-log` numbers them. Never diff the whole branch against
+  `main`: that replays every unit below it, as on a stack.
 - **Not in a stack**: compare with where the branch left `main`, using
   `git diff --merge-base origin/main --stat`, then the same without
   `--stat` for the patch.
