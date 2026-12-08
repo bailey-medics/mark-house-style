@@ -162,7 +162,11 @@ through `/crpd` as a draft pull request, or through `/cp` straight to
 `main`. Both it and `/cp` ask `scripts/landing-mode.sh`, which prints
 `main` only when the repository's own instructions, on GitHub's `main`,
 include the words "takes direct commits to `main`", and `pr` otherwise.
-There is no list of repositories to keep in step. `/f` says which it will
+There is no list of repositories to keep in step, with one exception: it
+prints `branch`, for one pull request per piece of work with one commit
+per unit, when this repository's `projects/<name>/rules/<name>.md` says
+the repository "takes one pull request per piece of work". That way of
+working is Mark's own, in a repository whose instructions are shared. `/f` says which it will
 use before it builds anything, and stops if a plan mixes the two. Typing
 `/f main` is needed only for a new repository with no instructions on
 GitHub yet. `bats scripts/tests` tests the check.

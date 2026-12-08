@@ -1,18 +1,39 @@
 #!/usr/bin/env bats
 # Tests for landing-mode.sh, which says whether a repository takes direct
-# commits to main or pull requests.
+# commits to main, stacked pull requests, or one pull request per piece of
+# work.
 #
 # Each test has its own checkout, and a bare repository standing in for
-# GitHub, so nothing reaches the network.
+# GitHub, so nothing reaches the network. A second pair stands in for
+# mark-house-style, whose projects folder can declare "branch".
 
 setup() {
     SCRIPT="${BATS_TEST_DIRNAME}/../landing-mode.sh"
-    GITHUB="${BATS_TEST_TMPDIR}/github.git"
+    GITHUB="${BATS_TEST_TMPDIR}/sample.git"
     CHECKOUT="${BATS_TEST_TMPDIR}/checkout"
+    HOUSE_GITHUB="${BATS_TEST_TMPDIR}/house.git"
+    HOUSE="${BATS_TEST_TMPDIR}/house"
 
     git init -q --bare -b main "${GITHUB}"
     git init -q -b main "${CHECKOUT}"
     git -C "${CHECKOUT}" remote add origin "${GITHUB}"
+
+    git init -q --bare -b main "${HOUSE_GITHUB}"
+    git init -q -b main "${HOUSE}"
+    git -C "${HOUSE}" remote add origin "${HOUSE_GITHUB}"
+    house_file README.md 'Mark house style.'
+    export LANDING_MODE_HOUSE="${HOUSE}"
+}
+
+# Commits the text as the named file in the stand-in mark-house-style, and
+# pushes it to main.
+house_file() {
+    mkdir -p "$(dirname "${HOUSE}/$1")"
+    printf '%s\n' "$2" > "${HOUSE}/$1"
+    git -C "${HOUSE}" add -- "$1"
+    git -C "${HOUSE}" -c user.name=Test -c user.email=test@example.com \
+        -c core.hooksPath=/dev/null -c commit.gpgsign=false commit -q -m "Add $1"
+    git -C "${HOUSE}" push -q origin main
 }
 
 # Commits the text as the named file, and pushes it to main.
@@ -129,4 +150,61 @@ lands_by() {
     run "$SCRIPT" "${BATS_TEST_TMPDIR}/plain"
     [ "$status" -eq 1 ]
     [[ "$output" == *"is not a git checkout"* ]]
+}
+
+# --- branch, declared in mark-house-style --------------------------------
+
+@test "the words in the repository's rules file here mean branch" {
+    push_file AGENTS.md 'Never commit or push directly to `main`.'
+    house_file projects/sample/rules/sample.md \
+        '- **Sample takes one pull request per piece of work**, with one commit per unit.'
+    lands_by branch
+}
+
+@test "the words count when wrapped across two lines" {
+    house_file projects/sample/rules/sample.md $'Sample takes one pull request\n  per piece of work.'
+    lands_by branch
+}
+
+@test "a rules file here without the words leaves pull requests" {
+    house_file projects/sample/rules/sample.md 'Use British English.'
+    lands_by pr
+}
+
+@test "another repository's rules file is not read" {
+    house_file projects/other/rules/other.md 'Other takes one pull request per piece of work.'
+    house_file projects/sample/rules/other.md 'Sample takes one pull request per piece of work.'
+    lands_by pr
+}
+
+@test "branch here against direct commits there is an error, not a mode" {
+    push_file CLAUDE.md 'This repository takes direct commits to `main`.'
+    house_file projects/sample/rules/sample.md 'Sample takes one pull request per piece of work.'
+
+    run "$SCRIPT" "${CHECKOUT}"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"says it takes direct commits"* ]]
+    [ -z "$("$SCRIPT" "${CHECKOUT}" 2>/dev/null)" ]
+}
+
+@test "an unpushed rules file here changes nothing" {
+    mkdir -p "${HOUSE}/projects/sample/rules"
+    echo 'Sample takes one pull request per piece of work.' > "${HOUSE}/projects/sample/rules/sample.md"
+    lands_by pr
+}
+
+@test "the name comes from the origin remote, with or without .git" {
+    house_file projects/sample/rules/sample.md 'Sample takes one pull request per piece of work.'
+    mv "${GITHUB}" "${BATS_TEST_TMPDIR}/sample"
+    git -C "${CHECKOUT}" remote set-url origin "${BATS_TEST_TMPDIR}/sample/"
+    lands_by branch
+}
+
+@test "a mark-house-style that cannot be fetched is an error, not a mode" {
+    git -C "${HOUSE}" remote set-url origin "${BATS_TEST_TMPDIR}/gone.git"
+
+    run "$SCRIPT" "${CHECKOUT}"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"mark-house-style's rules"* ]]
+    [ -z "$("$SCRIPT" "${CHECKOUT}" 2>/dev/null)" ]
 }
