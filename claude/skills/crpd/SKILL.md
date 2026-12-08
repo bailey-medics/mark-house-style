@@ -1,17 +1,26 @@
 ---
 name: crpd
-description: Commit, rebase, push and describe one stacked branch
-argument-hint: "[repo] [draft]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(git switch:*), Bash(just stack-add:*), Bash(just stack-new:*), Bash(just stack-fresh:*), Bash(just stack-sync:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(STACK_REPO=* just stack-*), Bash(git -C *), Bash(just validate-teaching:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-add:*), Bash(just -g stack-new:*), Bash(just -g stack-fresh:*), Bash(just -g stack-sync:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*)
+description: "Commit, rebase, push and describe one unit of work: a new stacked branch, or the next commit on a piece of work's one pull request, as the repository lands work"
+argument-hint: "[repo] [draft|ready]"
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(git switch:*), Bash(just stack-add:*), Bash(just stack-new:*), Bash(just stack-fresh:*), Bash(just stack-sync:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(STACK_REPO=* just stack-*), Bash(git -C *), Bash(just validate-teaching:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-add:*), Bash(just -g stack-new:*), Bash(just -g stack-fresh:*), Bash(just -g stack-sync:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-new:*), Bash(just unit-add:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-new:*), Bash(just -g unit-add:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just unit-*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(gh pr create:*), Bash(gh stack unstack:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 ---
 
-# Commit, rebase, push and describe one stacked branch
+# Commit, rebase, push and describe one unit of work
 
-The single act that finishes one unit of work. The uncommitted work becomes
-a new branch with a single commit, stacked on the branch checked out, or
-starting a new stack from `main`, and that branch gets its own pull
-request.
+The single act that finishes one unit of work. How depends on the way the
+repository lands work, which "Find out how this repository lands work"
+below settles first:
+
+- **On a stack** (`pr`): the uncommitted work becomes a new branch with a
+  single commit, stacked on the branch checked out, or starting a new
+  stack from `main`, and that branch gets its own pull request. Most of
+  this file is about that.
+- **As one pull request per piece of work** (`branch`): the uncommitted
+  work becomes the next commit on the piece of work's one branch, or its
+  first, cutting the branch from `main`, and the one pull request is
+  opened or brought up to date. "In branch mode", at the end, replaces
+  the steps for it.
 
 **Read the shared rules first, in full.** They are two files beside this
 skill, in mark-house-style:
@@ -54,8 +63,13 @@ Up to two space-separated arguments, both optional, in either order:
   "Target repository" below.
 - **`draft`** - leave the pull request a draft. Omitted, the pull request
   is taken out of draft once it is described. Neither merges anything.
-- **`ready`** is accepted and changes nothing, since ready is the default.
-  It is kept so that `/crpd ready`, typed from habit, still works.
+  **In branch mode the default is the other way round**: the one pull
+  request stays a draft unless `ready` is given, because it is ready only
+  once the whole piece of work is. `draft` is then accepted and changes
+  nothing.
+- **`ready`** is accepted and changes nothing on a stack, since ready is
+  the default there. It is kept so that `/crpd ready`, typed from habit,
+  still works. In branch mode it is what marks the pull request ready.
 
 So `/crpd`, `/crpd draft`, `/crpd <repo>` and `/crpd <repo> draft`
 are all valid. `draft` and `ready` together are an error, and so is any
@@ -69,6 +83,26 @@ reviewed the next morning, and a draft is the correct state until a
 human has read it.
 
 The arguments supplied to this command are: `$ARGUMENTS`
+
+## Find out how this repository lands work
+
+Before anything else:
+
+```bash
+~/github/mark-house-style/scripts/landing-mode.sh <checkout>
+```
+
+`<checkout>` is the repository named in the arguments, or the checkout
+this was run from.
+
+- **`pr`** - a stack. Carry on with "Before anything" and the steps below.
+- **`branch`** - one pull request per piece of work. Read `branch-landing.md`
+  too, beside the shared rules, with
+  `readlink -f ~/.claude/skills/crpd/../branch-landing.md`, then go to "In
+  branch mode" at the end of this file. Skip everything between.
+- **`main`** - the repository takes direct commits. Stop: "This
+  repository takes direct commits, so use `/cp`."
+- **An error** - stop and report what it said. Never guess the mode.
 
 ## Before anything
 
@@ -403,6 +437,70 @@ to start a stack anywhere but the tip of `origin/main`, and says to run
    leave it. With `draft`, leave it a draft,
    and never put back into draft a pull request that is already out of it.
    This is the last step; do not merge it.
+
+## In branch mode
+
+Only when `landing-mode.sh` printed `branch`. These steps replace
+"Before anything", "Starting again after a stack has merged" and "Steps"
+above. Everything in the shared rules holds, with `branch-landing.md` in
+place of `stack-landing.md`. "Do not judge the work. Commit it." and "Read
+every file you are about to commit", in step 2 above, hold here exactly
+as they do on a stack.
+
+1. **Check the branch is safe to change**, as `branch-landing.md` sets
+   out, and stop where it says to stop.
+
+2. **Stop if there is nothing to commit**: `git status --short`. A clean
+   tree means there is no unit to land.
+
+3. **Commit the unit.**
+
+   - **On `main`, or a branch level with `origin/main`**, start the piece
+     of work: `just unit-new <topic> "<message>"`. The topic names the
+     whole piece of work, as "The title" in `branch-landing.md` sets out,
+     so read the plan, when there is one, as well as the diff before
+     choosing it, and check its key word is free.
+   - **On a unit branch**: `just unit-add "<message>"`.
+   - **When a branch's pull request has merged**, `just stack-fresh`
+     first, then `just unit-new`, as `branch-landing.md` sets out.
+
+   The message is chosen as on a stack: conventional-commit style, from
+   the diff, matching the branch's own history and the "For the shared
+   skills" section. It names this unit, not the whole piece of work.
+
+   **When a pre-commit hook stops the recipe**, nothing is committed and
+   the work is still in the tree. Fix the cause as on a stack: a hook
+   that rewrote files, or a spelling word, is mechanical, so apply it and
+   run the same recipe again; anything that needs code written or changed
+   is a change nobody has reviewed, so stop, show it, and wait. Never
+   finish the job with `git commit`.
+
+   **Check the unit landed**: `just unit-log` must list it as the last
+   unit.
+
+4. **Run the tests**, as "Run the tests" in the shared rules sets out,
+   for what this unit touched.
+
+5. **Push**, with `just unit-submit`, as "Push" in `branch-landing.md`
+   sets out. A conflict while it moves onto `main` stops the run: report
+   it, as `stack-fresh` does on a stack. A refused push stops the run too.
+
+6. **Find the pull request and read the unit**, as `branch-landing.md`
+   sets out. `n` is the last unit's number in `just unit-log`.
+
+7. **Check you are not overwriting a human**, as the shared rules set
+   out.
+
+8. **Write the title and the description, and post them**, as "The
+   title" and "The description" in `branch-landing.md` set out. Add this
+   unit's section under `## Units`, rewrite the opening so it covers
+   every unit, and pin the plan link to the `head=` commit that
+   `unit-submit` printed. Post it all in one `gh pr edit`, with an
+   `--attach` for each new image.
+
+9. **Leave it a draft unless `ready` was given**, then
+   `gh pr ready <number>`. Never put it back into draft. This is the last
+   step; do not merge it.
 
 ## When it is done
 

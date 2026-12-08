@@ -73,7 +73,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 ## Phase 4: `/crpd` in branch mode
 
-- [ ] Make `claude/skills/crpd/SKILL.md` ask `landing-mode.sh` first. `pr` runs today's steps unchanged. `branch` runs these instead:
+- [x] Make `claude/skills/crpd/SKILL.md` ask `landing-mode.sh` first. `pr` runs today's steps unchanged. `branch` runs these instead:
 
   1. **Stop on a clean tree**, as today.
   2. **Commit the unit**: `just unit-new <topic> "<message>"` on `main` or a branch level with it, `just unit-add "<message>"` on a unit branch, and stop anywhere else. The topic is chosen as the stack key is today, one word for the area then what the work does, but it names the whole branch, so it is chosen once.
@@ -82,7 +82,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
   5. **Write the description**: add this unit's section, rewrite the opening so it covers every unit, refresh the plan link to the new head commit, and post it in one `gh pr edit` with an `--attach` for each new image.
   6. **Leave it a draft**, unless `ready` was given, which runs `gh pr ready`. In `branch` mode a hand-run `/crpd` never marks it ready by default, unlike stack mode, as the second open question settles. `draft` is accepted and changes nothing.
 
-- [ ] Add the unit recipes to `/crpd`'s `allowed-tools`, and leave `git commit`, `git rebase` and `git push` blocked.
+- [x] Add the unit recipes to `/crpd`'s `allowed-tools`, and leave `git commit`, `git rebase` and `git push` blocked. Done on 8 December 2026, with `landing-mode.sh` added as well. `/crpd` now opens with "Find out how this repository lands work": `pr` runs the stack steps unchanged, `branch` reads `branch-landing.md` and runs a new "In branch mode" section at the end, and `main` refuses and points to `/cp`. Its description in the front matter is quoted now, because it holds a colon.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 
