@@ -84,7 +84,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Add the unit recipes to `/crpd`'s `allowed-tools`, and leave `git commit`, `git rebase` and `git push` blocked. Done on 8 December 2026, with `landing-mode.sh` added as well. `/crpd` now opens with "Find out how this repository lands work": `pr` runs the stack steps unchanged, `branch` reads `branch-landing.md` and runs a new "In branch mode" section at the end, and `main` refuses and points to `/cp`. Its description in the front matter is quoted now, because it holds a colon.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `be9e941`. One fix, with a failing test first: where a person had closed the branch's pull request without merging it, the next `/crpd` would have had `unit-submit` quietly open a new one, undoing a decision somebody made on purpose. `unit-submit` now stops and says to reopen it on GitHub, and `branch-landing.md` says to report it. A pull request that merged long ago from a reused branch name does not count.
 
 ## Phase 5: `/arpd` in branch mode
 

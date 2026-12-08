@@ -119,6 +119,10 @@ opens the pull request as a draft if the branch has none, with the body
 `pull_request=` and `head=` lines it prints last: the description needs
 both.
 
+**If a person closed the branch's pull request without merging it**,
+`unit-submit` refuses to open another, because the closing was on
+purpose. Stop and report it: reopening it, or not, is theirs to decide.
+
 **If the move onto `main` stops on a conflict**, the units and something
 merged since have changed the same lines. Settle it as the skill's own
 file says for a conflict, then `just unit-continue`, then run

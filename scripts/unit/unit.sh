@@ -546,6 +546,7 @@ command_submit() {
     local number
     local subject
     local refusal
+    local closed
 
     require_no_operation
     require_unit_branch
@@ -583,6 +584,21 @@ command_submit() {
 
     number="$(gh pr list --head "${branch}" --state open --json number \
         --jq '.[0].number // empty')"
+
+    # A pull request a person closed without merging was closed on
+    # purpose. Opening a fresh one would quietly undo that, so stop and
+    # say so; reopening it is theirs to do. A merged one is not counted:
+    # require_not_spent has already dealt with it, and a name reused
+    # after an old merge has an open pull request or none at all.
+    if [ -z "${number}" ]; then
+        closed="$(gh pr list --head "${branch}" --state closed --json number,mergedAt \
+            --jq '[.[] | select(.mergedAt == null)][0].number // empty')"
+
+        if [ -n "${closed}" ]; then
+            fail "${branch}'s pull request #${closed} was closed without merging, so no new one is opened." \
+                "Reopen #${closed} on GitHub if the work should carry on, then run this again."
+        fi
+    fi
 
     if [ -z "${number}" ]; then
         subject="$(git log -1 --format=%s "$(units | head -1)")"

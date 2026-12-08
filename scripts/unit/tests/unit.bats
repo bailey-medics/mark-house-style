@@ -566,6 +566,27 @@ subjects() {
     [[ "${output}" != *"Someone else pushed"* ]]
 }
 
+@test "submit refuses to open a new pull request where a person closed one" {
+    three_units
+    echo '[{"number":95,"mergedAt":null}]' > "${STUB}/pulls-closed.json"
+
+    run unit submit
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"#95 was closed"* ]]
+    [ ! -f "${STUB}/created" ]
+}
+
+@test "submit is not stopped by a pull request that merged long ago from a reused name" {
+    three_units
+    echo '[{"number":80,"mergedAt":"2026-01-01T00:00:00Z"}]' > "${STUB}/pulls-closed.json"
+    echo '[{"number":101,"isDraft":true}]' > "${STUB}/pulls-open.json"
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+}
+
 @test "submit refuses on a branch whose pull request has merged" {
     three_units
     echo '[{"number":90}]' > "${STUB}/pulls-merged.json"
