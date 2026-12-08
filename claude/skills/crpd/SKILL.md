@@ -13,19 +13,22 @@ a new branch with a single commit, stacked on the branch checked out, or
 starting a new stack from `main`, and that branch gets its own pull
 request.
 
-**Read the shared rules first, in full.** They sit beside this skill, in
-mark-house-style:
+**Read the shared rules first, in full.** They are two files beside this
+skill, in mark-house-style:
 
 ```bash
+readlink -f ~/.claude/skills/crpd/../landing.md
 readlink -f ~/.claude/skills/crpd/../stack-landing.md
 ```
 
-That prints the file's path; read it with the Read tool before anything
-else. It holds what this skill shares with `/arpd`: what a run may do,
-the Never list, other repositories, the stack checks, the tests, the
-push, and how to write the pull request's title and body. This file says
-only what is particular to making a new branch. Where the two seem to
-disagree, this file is the more specific, and wins.
+That prints their paths; read both with the Read tool before anything
+else. `landing.md` holds what this skill shares with `/arpd` in any
+repository: what a run may do, the Never list, other repositories, the
+tests, and how to write the pull request's body. `stack-landing.md` holds
+what is particular to a stack: the stack checks, the push, how a branch's
+change is read, and the title. This file says only what is particular to
+making a new branch. Where they seem to disagree, this file is the more specific,
+and wins, then `stack-landing.md`.
 
 **One call, one branch, one pull request.** The uncommitted work becomes a
 new branch stacked on the current one, with a single commit, and that branch

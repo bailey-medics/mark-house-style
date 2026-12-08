@@ -1,0 +1,270 @@
+# Landing work as one pull request
+
+`/crpd` and `/arpd` read this file when
+`~/github/mark-house-style/scripts/landing-mode.sh` prints `branch` for the
+repository, after the shared rules in `landing.md`, beside it. A piece of
+work is one `feature/<topic>` branch and one pull request, and each unit of
+it is one commit on that branch. `/crpd` adds a unit, opening the pull
+request with the first one. `/arpd` folds work into a unit already there.
+The reviewers then test and merge the whole piece of work once, while each
+unit stays visible as its own commit and its own section of the
+description.
+
+This file holds what is particular to that: the recipes, force-pushing,
+the checks, the push, how a unit is read, the title and the shape of the
+one description.
+
+## The recipes
+
+**The unit recipes are `just unit-*`.** In a repository whose justfile
+imports the global one, run them as written; anywhere else, run them as
+`just -g unit-*`. `just unit-help` lists them.
+
+- **`just unit-new <topic> "<message>"`** cuts `feature/<topic>` from the
+  latest `origin/main` and commits everything as unit 1.
+- **`just unit-add "<message>"`** commits everything as the next unit.
+- **`just unit-amend <n> ["<message>"]`** folds everything into unit `n`,
+  counted from 1 at the oldest, and replays the units above it. With a
+  message, it rewords unit `n` too.
+- **`just unit-continue`** and **`just unit-abort`** carry on, or give up,
+  an amend or a sync that stopped on a conflict. Giving up an amend puts
+  its work back uncommitted, exactly as it was.
+- **`just unit-log`** lists the units, numbered, and the pull request.
+- **`just unit-files [n] [p]`** shows what unit `n` changes against the
+  unit below it, the last by default, or its whole patch with `p`.
+- **`just unit-sync`** moves the units onto the latest `origin/main`.
+- **`just unit-submit`** syncs, pushes, and opens the pull request as a
+  draft when there is none. Its last two lines are
+  `pull_request=<number>` and `head=<commit>`.
+
+## Never, on a unit branch
+
+These hold on every run, beside the Never list in `landing.md`.
+
+- **Never run `git commit`, `git rebase`, `git push`, `git reset`,
+  `git cherry-pick` or `git stash` yourself.** The recipes do each of
+  those safely: they refuse on the wrong branch, name a unit by its hash
+  rather than its subject, and push only with a lease. A hand-run command
+  skips every one of those checks, and looks exactly like success. They
+  are blocked at the permission layer, for the same reason merging is.
+- **Never rename the branch.** The pull request belongs to the branch's
+  name, so a renamed branch gets a second pull request. If the title no
+  longer fits, change the title only.
+- **Never put a unit on a stacked branch, or a stack on a unit branch.**
+  `just unit-check` exits 1 on a stacked branch, and the recipes refuse
+  one. A repository lands one way, and `landing-mode.sh` says which.
+
+## Force-pushing
+
+**Running `/crpd` or `/arpd` is the request to force-push**, only to that
+run's own `feature/*` branch, and only through `just unit-submit`. Each
+run after the first rewrites commits already pushed: `unit-submit` moves
+the units onto the latest `main`, and an amend rewrites the unit it folds
+into and every unit above. Without this, every run would stop to ask.
+
+`unit-submit` pushes with `--force-with-lease` and `--force-if-includes`,
+never a plain `--force`. It refuses when the branch on GitHub holds
+commits this checkout has not seen, such as a reviewer's fix or GitHub's
+"Update branch" button. **That refusal stops the run.** Report it, and
+never push round it: somebody else's work is on the branch, and a person
+decides what happens to it.
+
+## Check the branch is safe to change
+
+Both skills make these checks in their "Before anything" step:
+
+```bash
+just unit-log
+git branch --show-current
+```
+
+- **On `main`, or a branch level with `origin/main`** - there is no unit
+  branch yet. `/crpd` starts one with `just unit-new`, and `/arpd` stops
+  and points to `/crpd`. `git fetch origin main`, then
+  `git rev-list --left-right --count HEAD...origin/main` must report
+  `0 0`; `main` can be checked out in one worktree only, so the others
+  park on a temporary branch at its tip.
+- **On a unit branch whose pull request has not merged** - the ordinary
+  case. Carry on.
+- **On a unit branch whose pull request has merged** - the branch is
+  spent. Ask GitHub, because nothing local knows:
+
+  ```bash
+  gh pr list --head "$(git branch --show-current)" --state merged \
+    --json number,title
+  ```
+
+  If one comes back and none is open, the recipes refuse to add to it.
+  `/crpd` starts the next piece of work from `main`: `just stack-fresh`,
+  which only moves the checkout to `origin/main` and carries the work,
+  then `just unit-new`. `/arpd` stops and points to `/crpd`.
+- **On a stacked branch** - stop and say so. `just stack-check` exits 0
+  there. The stack was made before the repository moved to this mode, and
+  mixing the two is not this skill's job.
+- **On any other branch** - stop and say so.
+- **A rebase stopped on a conflict** - stop and report it, naming the
+  conflicted files from `git status --short`, unless the skill's own file
+  says how to settle it. The recipes refuse to start anything else while
+  one is stopped.
+
+## Push
+
+```bash
+just unit-submit
+```
+
+It moves the units onto the latest `origin/main` first, then pushes, then
+opens the pull request as a draft if the branch has none, with the body
+`<!-- crp:pr-summary -->`, so the next step may write it. Note the
+`pull_request=` and `head=` lines it prints last: the description needs
+both.
+
+**If the move onto `main` stops on a conflict**, the units and something
+merged since have changed the same lines. Settle it as the skill's own
+file says for a conflict, then `just unit-continue`, then run
+`just unit-submit` again. Where the skill's file says to stop instead,
+stop and report it.
+
+## Find the pull request and read the units
+
+**Find the pull request.**
+
+```bash
+gh pr list --head "$(git branch --show-current)" --state open \
+  --json number,title,url,isDraft,body
+```
+
+If there is none after `unit-submit`, stop and say so.
+
+**Read the unit being landed, against the unit below it.**
+
+```bash
+just unit-files <n> p
+```
+
+Read the patch, not just the file list: the decisions and risks the
+unit's section asks for are visible only in the change itself.
+
+**Then read the rest of the branch, for the opening.** `just unit-log`
+lists every unit, and the description's own sections say what each does.
+The opening covers the whole piece of work, so it is rewritten on every
+run; the other units' sections are not.
+
+## The title
+
+**The title says what the whole piece of work does**, in the stack key's
+form: one word naming the area, a colon, then the rest of the branch name
+read back as a sentence. `feature/supplier-upload-read-and-review` becomes
+`Supplier: upload, read and review`.
+
+- **Choose the topic once, when `just unit-new` cuts the branch**: the
+  key word first, then what the whole piece of work will do. Name it for
+  the work, never for the first unit's files.
+- **Check the key is free first**, as `/crpd` sets out under "The stack
+  key": no open pull request's branch may open with the same word.
+- **Set it with the description**, in the same `gh pr edit`, because
+  `unit-submit` opens the pull request with the first unit's commit
+  subject as a stand-in.
+- **Keep it** while it still says what the branch does. If the work has
+  grown past it, change the title alone, never the branch name.
+
+## The description
+
+**One description covers the whole branch: an opening for the reviewers,
+then one collapsed section per unit.** Every writing rule in `landing.md`
+holds in every part of it: the sentences, the bullets, the names, the
+punctuation, writing for a dyslexic reader, and the scoring.
+
+```markdown
+Suppliers can now upload a safety document, read it back, and send it for
+review. A reviewer accepts or returns it from the review page.
+
+Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md)
+
+## How to test it
+
+1. Sign in as the demo supplier, and open **Upload a document**.
+2. Upload `demo/sample.pdf`. Expect it listed as "Waiting for review".
+3. Sign in as the demo reviewer, open it, and press **Accept**.
+
+## Units
+
+<details>
+<summary><strong>Unit 1: Supplier: store an uploaded document</strong></summary>
+
+### Decisions to check
+
+- **...**
+
+### Risks
+
+- **...**
+
+### What has changed
+
+- **...**
+
+</details>
+
+<details>
+<summary><strong>Unit 2: Supplier: show the upload back</strong></summary>
+
+...
+
+</details>
+
+<!-- crp:pr-summary -->
+```
+
+### The opening
+
+- **About 250 words, for the reviewers**, who test and merge the whole
+  branch once. Two or three sentences on what is true now, in the terms
+  `landing.md` sets out for an opening, then the plan link, when there is
+  a plan, pinned to the head commit as `landing.md` says.
+- **`## How to test it`**: a short numbered script a person can follow
+  in the running app, with what to expect at each step, when the change
+  can be seen or used. Leave it out when nothing a person sees or does
+  changes, and say so in one line instead.
+- **A "Merge only after" list**, when there is a wait, goes straight
+  after the opening paragraph, as `landing.md` sets out.
+- **Rewrite the opening on every run**, so it always covers every unit.
+
+### One section per unit
+
+- **Under `## Units`, in commit order, one `<details>` block each**, with
+  `<summary><strong>Unit <n>: <commit subject></strong></summary>`. `n` is
+  the number `just unit-log` gives.
+- **Inside, the sections `landing.md` sets out, one level down**:
+  `### Decisions to check` when there were any, `### Risks` and
+  `### What has changed` always, `### Screenshots` when the unit changes
+  what a person sees, and `### New Storybook components` when it adds
+  one, with each component under its own `####` heading.
+- **Leave a blank line after `<summary>` and before `</details>`.**
+  GitHub renders the Markdown inside only with them.
+- **`/crpd` adds the new unit's section. `/arpd` rewrites only the
+  section of the unit it amended**, from that unit's patch as it now is.
+  Every other unit's section is left word for word, with its uploaded
+  image links.
+
+### Screenshots
+
+- **Numbered through the whole description**, from 1, across every
+  unit's section, so "screenshot 7" means one picture. When a section
+  gains or loses one, number them all again.
+- **Attach only the new images** with `--attach`, as `landing.md` sets
+  out. An image already uploaded keeps its link.
+
+### Length
+
+GitHub refuses a pull request body over 65,536 characters. Keep each
+unit's section to what a reviewer needs. If the body would still pass
+60,000 characters, stop and report it rather than cut a unit's section
+short.
+
+## Draft and ready
+
+`unit-submit` opens the pull request as a draft, and a draft it stays
+until the whole piece of work is done. **Mark it ready only when the run
+was given `ready`**, with `gh pr ready <number>`, and never put a pull
+request back into draft.

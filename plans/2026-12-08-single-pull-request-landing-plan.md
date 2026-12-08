@@ -50,24 +50,24 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 ## Phase 3: Split the shared landing rules
 
-- [ ] Split `claude/skills/stack-landing.md` into three files beside it, and point `/crpd` and `/arpd` at the shared one plus the one for their mode:
+- [x] Split `claude/skills/stack-landing.md` into three files beside it, and point `/crpd` and `/arpd` at the shared one plus the one for their mode:
 
   - **`landing.md`, shared by both modes** - what a run may do, "The authorisation ends with the run", the Never list less its stack lines, other repositories, the tests, finding and reading the change, not overwriting a human, every rule on writing a description, screenshots and `--attach`, the final reply and stopping.
   - **`stack-landing.md`, the stack mode** - the stack checks, the stack key, `stack-submit`, and the Never lines that are about stacks, such as never running `git rebase` by hand.
   - **`branch-landing.md`, the branch mode** - the unit recipes, the force-push rule and the one description, as the next steps set out.
 
-- [ ] Change the rule for linking a plan, in `landing.md`, so it holds in both modes: the opening of every description links the plan the work follows, when there is one, pinned to the pull request's latest commit, `https://github.com/<owner>/<name>/blob/<head commit>/plans/<plan>.md`, never `blob/main`. Every push changes the head commit, so every run updates the link after it pushes. On a branch, `main` may not have the plan yet, or may hold an older copy.
+- [x] Change the rule for linking a plan, in `landing.md`, so it holds in both modes: the opening of every description links the plan the work follows, when there is one, pinned to the pull request's latest commit, `https://github.com/<owner>/<name>/blob/<head commit>/plans/<plan>.md`, never `blob/main`. Every push changes the head commit, so every run updates the link after it pushes. On a branch, `main` may not have the plan yet, or may hold an older copy.
 
-- [ ] Write the force-push rule in `branch-landing.md`: running `/crpd` or `/arpd` is the request to force-push, only to that run's own `feature/*` branch, and only through `unit-submit`, which uses `--force-with-lease`. A rebase onto `main` or an amend of an earlier unit rewrites commits already pushed, so without this every run after the first would stop to ask.
+- [x] Write the force-push rule in `branch-landing.md`: running `/crpd` or `/arpd` is the request to force-push, only to that run's own `feature/*` branch, and only through `unit-submit`, which uses `--force-with-lease`. A rebase onto `main` or an amend of an earlier unit rewrites commits already pushed, so without this every run after the first would stop to ask.
 
-- [ ] Write the shape of the one description in `branch-landing.md`:
+- [x] Write the shape of the one description in `branch-landing.md`:
 
   - **An opening for the reviewers**, about 250 words, saying what the whole branch does, with the plan link, and the short human test script that Turva's pull request template asks for.
   - **Then one collapsed section per unit**, in commit order, as `<details>` with the unit's number and commit subject as its summary. Each holds that unit's `### Decisions to check`, `### Risks`, `### What has changed`, and `### Screenshots` when it changes what a person sees, written to the same rules as a stacked pull request's sections today.
   - **Screenshots are numbered through the whole description**, from 1, across every unit's section, so "screenshot 7" still means one picture.
   - **`<!-- crp:pr-summary -->` closes it**, as today, so a later run knows it may rewrite the body.
 
-- [ ] Check every stack-mode rule survived the split word for word, by diffing the old file against the two new ones, so Quill Medical's runs behave exactly as before.
+- [x] Check every stack-mode rule survived the split word for word, by diffing the old file against the two new ones, so Quill Medical's runs behave exactly as before. Done on 8 December 2026, by checking every line of the old file is in one of the new two. The only lines missing are the ones changed on purpose: the old opening, the recipe lists in "The authorisation ends with the run" and "Target repository", which now name the unit recipes too, and the plan link rule. `/crpd` and `/arpd` now read `landing.md` and `stack-landing.md`; Phases 4 and 5 add `branch-landing.md` for branch mode.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 

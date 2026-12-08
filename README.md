@@ -145,8 +145,11 @@ request. `/arpd` folds it into the stacked branch already checked out
 instead: it amends that branch's one commit, rebases the branches above,
 pushes, brings the description up to date, then fixes any red CI in the
 stack. What the two share, such as the Never list and how a pull request
-is described, is written once in `claude/skills/stack-landing.md`, which
-both read first. It is a plain file, not a skill, so it is not linked.
+is described, is written once in `claude/skills/landing.md`, which both
+read first, with what is particular to stacks in
+`claude/skills/stack-landing.md` and to one pull request per piece of work
+in `claude/skills/branch-landing.md`. They are plain files, not skills, so
+they are not linked.
 
 `/mhs` commits and pushes this repository to `main` in the background, from
 any session, after reading the diff for secrets and home details.

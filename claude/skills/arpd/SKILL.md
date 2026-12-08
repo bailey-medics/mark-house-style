@@ -16,19 +16,22 @@ pushes the stack, and brings the branch's pull request description up to
 date. Then it watches CI across the whole stack and fixes anything red,
 because amending a lower branch can break the branches built on it.
 
-**Read the shared rules first, in full.** They sit beside this skill, in
-mark-house-style:
+**Read the shared rules first, in full.** They are two files beside this
+skill, in mark-house-style:
 
 ```bash
+readlink -f ~/.claude/skills/arpd/../landing.md
 readlink -f ~/.claude/skills/arpd/../stack-landing.md
 ```
 
-That prints the file's path; read it with the Read tool before anything
-else. It holds what this skill shares with `/crpd`: what a run may do,
-the Never list, other repositories, the stack checks, the tests, the
-push, and how to write the pull request's title and body. This file says
-only what is particular to amending. Where the two seem to disagree, this
-file is the more specific, and wins.
+That prints their paths; read both with the Read tool before anything
+else. `landing.md` holds what this skill shares with `/crpd` in any
+repository: what a run may do, the Never list, other repositories, the
+tests, and how to write the pull request's body. `stack-landing.md` holds
+what is particular to a stack: the stack checks, the push, how a branch's
+change is read, and the title. This file says only what is particular to
+amending. Where they seem to disagree, this file is the more specific,
+and wins, then `stack-landing.md`.
 
 ## What this run may do
 
