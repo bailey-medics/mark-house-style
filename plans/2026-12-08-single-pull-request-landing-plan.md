@@ -88,13 +88,13 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 ## Phase 5: `/arpd` in branch mode
 
-- [ ] Make `claude/skills/arpd/SKILL.md` ask `landing-mode.sh` first, as `/crpd` does. In `branch` mode it takes a unit number, `/arpd 3`, and with none it amends the last unit. A number is told apart from a repository name by being a number.
+- [x] Make `claude/skills/arpd/SKILL.md` ask `landing-mode.sh` first, as `/crpd` does. In `branch` mode it takes a unit number, `/arpd 3`, and with none it amends the last unit. A number is told apart from a repository name by being a number.
 
-- [ ] In `branch` mode: run the targeted tests, `just unit-amend <n>`, resolve a conflict under today's step 5 rules, `just unit-submit`, then rewrite unit `n`'s section and the opening, refresh the plan link, and retake the screenshots the amend changed.
+- [x] In `branch` mode: run the targeted tests, `just unit-amend <n>`, resolve a conflict under today's step 5 rules, `just unit-submit`, then rewrite unit `n`'s section and the opening, refresh the plan link, and retake the screenshots the amend changed.
 
-- [ ] Watch CI on the one pull request, as today's step 10 does for a stack, and fix a real failure on the unit it belongs to with `just unit-amend <n>`, noting the fix in that unit's `### Decisions to check`. Two attempts at each failure, then stop and report it.
+- [x] Watch CI on the one pull request, as today's step 10 does for a stack, and fix a real failure on the unit it belongs to with `just unit-amend <n>`, noting the fix in that unit's `### Decisions to check`. Two attempts at each failure, then stop and report it.
 
-- [ ] Add the unit recipes to `/arpd`'s `allowed-tools`.
+- [x] Add the unit recipes to `/arpd`'s `allowed-tools`. Done on 8 December 2026, as an "In branch mode" section at the end of `/arpd`, reached from a new "Find out how this repository lands work" step at the top. A unit number given on a stack is an error. Giving up a conflicted amend with `just unit-abort` puts the work back uncommitted.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 

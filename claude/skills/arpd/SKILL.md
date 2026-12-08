@@ -1,13 +1,13 @@
 ---
 name: arpd
-description: Amend, rebase, push and describe the stacked branch checked out, then fix any red CI in the stack
-argument-hint: "[repo] [ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git switch:*), Bash(git -C *), Bash(just stu:*), Bash(just stack-update:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-check), Bash(STACK_REPO=* just *), Bash(just -g stu:*), Bash(just -g stack-update:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(gh stack view:*), Bash(gh stack rebase --continue:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(just validate-teaching:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*)
+description: "Amend, rebase, push and describe a unit already landed: the stacked branch checked out, or a numbered unit on a piece of work's one pull request, then fix any red CI"
+argument-hint: "[repo] [n] [ready]"
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git switch:*), Bash(git -C *), Bash(just stu:*), Bash(just stack-update:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-check), Bash(STACK_REPO=* just *), Bash(just -g stu:*), Bash(just -g stack-update:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(gh stack view:*), Bash(gh stack rebase --continue:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(just validate-teaching:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(gh pr merge:*), Bash(gh stack unstack:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
 
-# Amend, rebase, push and describe the branch checked out
+# Amend, rebase, push and describe a unit already landed
 
 `/crpd`'s sibling. `/crpd` lands uncommitted work as a **new** branch with
 its own pull request. This skill folds it into the branch **already checked
@@ -15,6 +15,12 @@ out**: it amends that branch's one commit, rebases every branch above it,
 pushes the stack, and brings the branch's pull request description up to
 date. Then it watches CI across the whole stack and fixes anything red,
 because amending a lower branch can break the branches built on it.
+
+That is the stack mode, and most of this file. Where the repository lands
+one pull request per piece of work instead, the same act folds the work
+into a numbered unit, one commit on the piece of work's one branch, and
+"In branch mode", at the end, replaces the steps for it. "Find out how
+this repository lands work" below settles which.
 
 **Read the shared rules first, in full.** They are two files beside this
 skill, in mark-house-style:
@@ -62,8 +68,13 @@ Up to two space-separated arguments, both optional, in either order:
 - **`ready`** - take the home branch's pull request out of draft once it
   is described. Omitted, its draft state is left exactly as it was.
 
+- **A unit number**, such as `3`, in branch mode only: the unit to fold
+  the work into, as `just unit-log` numbers them. Omitted, the last unit.
+  A number is told apart from a repository name by being a number. On a
+  stack it is an error, since the branch checked out is the unit.
+
 So `/arpd`, `/arpd ready`, `/arpd <repo>` and `/arpd <repo> ready` are all
-valid. `draft` is accepted and changes nothing, since a draft is left a
+valid, and in branch mode `/arpd 3` and `/arpd <repo> 3 ready` too. `draft` is accepted and changes nothing, since a draft is left a
 draft. Any other token is an error: stop and ask what was meant rather
 than guessing.
 
@@ -73,6 +84,28 @@ been put in one state or the other by a person, and an amend is no reason
 to change their decision.
 
 The arguments supplied to this command are: `$ARGUMENTS`
+
+## Find out how this repository lands work
+
+Before anything else:
+
+```bash
+~/github/mark-house-style/scripts/landing-mode.sh <checkout>
+```
+
+`<checkout>` is the repository named in the arguments, or the checkout
+this was run from.
+
+- **`pr`** - a stack. Carry on with "Before anything" and the steps below.
+  A unit number in the arguments is an error here: stop and say so.
+- **`branch`** - one pull request per piece of work. Read `branch-landing.md`
+  too, beside the shared rules, with
+  `readlink -f ~/.claude/skills/arpd/../branch-landing.md`, then go to "In
+  branch mode" at the end of this file. Skip everything between.
+- **`main`** - the repository takes direct commits, and nothing is
+  amended there. Stop: "This repository takes direct commits, so use
+  `/cp`."
+- **An error** - stop and report what it said. Never guess the mode.
 
 ## Before anything
 
@@ -256,6 +289,98 @@ The arguments supplied to this command are: `$ARGUMENTS`
     When the fixes are made, `git switch` back to the home branch, run
     `just stack-submit` once, and wait for the checks again. Carry on
     until every check is green, or a failure has had its two attempts.
+
+## In branch mode
+
+Only when `landing-mode.sh` printed `branch`. These steps replace "What
+this run may do" as far as it names stacked branches, "Before anything"
+and "Steps" above. Everything in the shared rules holds, with
+`branch-landing.md` in place of `stack-landing.md`.
+
+Running `/arpd` here is the request to fold the work into unit `n`, replay
+the units above it, push, rewrite unit `n`'s section and the opening, and
+fix red CI on the pull request by amending the unit each failure belongs
+to. Nothing else.
+
+1. **Check the branch is safe to change**, as `branch-landing.md` sets
+   out. On `main`, or on a branch whose pull request has merged, stop and
+   point to `/crpd`: there is no unit to amend.
+
+2. **Write down where the run starts**: the branch, the unit number `n`
+   (the one given, or the last in `just unit-log`), and the state of CI
+   on the pull request from `gh pr checks <number>`, so step 9 can tell a
+   check the run broke from one already red.
+
+3. **Stop if there is nothing to fold in**: `git status --short`. A clean
+   tree means there is nothing to amend, unless the unit's message alone
+   needs rewording, which step 6 covers.
+
+4. **Read everything about to be folded in**: `git diff`, then every
+   untracked file, to describe it, never to decide whether it deserves
+   committing.
+
+5. **Run the tests**, as "Run the tests" in the shared rules sets out,
+   for what unit `n` touches with this work folded in. A failure stops
+   the run, before anything is amended.
+
+6. **Amend the unit.**
+
+   ```bash
+   just unit-amend <n>
+   ```
+
+   That commits the work as a fixup of unit `n`, by its hash, and replays
+   every unit above it. **Reword the message only when it is no longer
+   true**: `just unit-amend <n> "feat(frontend): …"`.
+
+   **When a pre-commit hook stops it**, nothing is amended and the work is
+   still in the tree. Fix the cause as step 4 of the stack steps says,
+   then run it again. Never finish the job with `git commit`.
+
+   **When the replay stops on a conflict**, settle it as step 5 of the
+   stack steps says: resolve it when both sides plainly stand, `git add`
+   the files, then `just unit-continue`; stop when the two sides change
+   the same thing differently, and report the unit and the files. To give
+   up instead, `just unit-abort` puts the work back uncommitted.
+
+7. **Push**, with `just unit-submit`, as "Push" in `branch-landing.md`
+   sets out. A refused push stops the run.
+
+8. **Bring the description up to date.** Read the live body first, with
+   `gh pr view <number> --json title,body -q .body`, and let "Check you
+   are not overwriting a human" decide whether it may be rewritten. Then:
+
+   - **Rewrite unit `n`'s section** from `just unit-files <n> p`, as the
+     unit now is, not the story of its edits. Keep each screenshot that
+     still shows it, retake the ones the amend changed, and take out the
+     ones that no longer match.
+   - **When the message was reworded**, change the section's summary to
+     the new subject.
+   - **Rewrite the opening** so it is true of every unit, and pin the plan
+     link to the `head=` commit that `unit-submit` printed.
+   - **Leave every other unit's section word for word**, then number the
+     screenshots through the whole description again.
+   - **Keep the title** unless it no longer says what the branch does.
+
+   Post it in one `gh pr edit`, with an `--attach` for each new image.
+
+9. **Take it out of draft only if `ready` was given**, and only if it is
+   a draft: `gh pr ready <number>`.
+
+10. **Watch CI on the pull request, and fix anything red**, as step 10 of
+    the stack steps sets out, with three differences:
+
+    - **Wait on the one pull request**: `gh pr checks <number> --watch`.
+    - **Fix a real failure in the unit it belongs to**: find the unit
+      whose own change fails, with `just unit-files <m> p`, fix the code,
+      run the targeted tests, then `just unit-amend <m>` and
+      `just unit-submit`.
+    - **Note each fix in that unit's `### Decisions to check`**, naming
+      unit `n` as the cause, and rewrite that unit's section the same way
+      as step 8.
+
+    Two attempts at each failure, then stop and report it. Fix the code,
+    not the test.
 
 ## When it is done
 
