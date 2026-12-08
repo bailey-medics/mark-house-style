@@ -69,7 +69,7 @@ Most of the machinery stays the same either way, so the skills keep their names.
 
 - [x] Check every stack-mode rule survived the split word for word, by diffing the old file against the two new ones, so Quill Medical's runs behave exactly as before. Done on 8 December 2026, by checking every line of the old file is in one of the new two. The only lines missing are the ones changed on purpose: the old opening, the recipe lists in "The authorisation ends with the run" and "Target repository", which now name the unit recipes too, and the plan link rule. `/crpd` and `/arpd` now read `landing.md` and `stack-landing.md`; Phases 4 and 5 add `branch-landing.md` for branch mode.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 8 December 2026, after `bf4849f`. Two fixes to `branch-landing.md`, both wording, so neither has a test. The human test script used a heading of its own, `## How to test it`, while Turva's pull request template asks for `## Human live-test script` with its time, set-up and human result fields; it now follows the repository's own template where there is one, and records the result as not run. And it now says plainly that its body shape replaces the stacked one in `landing.md`, which a reader could otherwise have applied as well.
 
 ## Phase 4: `/crpd` in branch mode
 

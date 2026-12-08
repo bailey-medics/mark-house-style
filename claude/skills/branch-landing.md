@@ -171,9 +171,11 @@ read back as a sentence. `feature/supplier-upload-read-and-review` becomes
 ## The description
 
 **One description covers the whole branch: an opening for the reviewers,
-then one collapsed section per unit.** Every writing rule in `landing.md`
-holds in every part of it: the sentences, the bullets, the names, the
-punctuation, writing for a dyslexic reader, and the scoring.
+then one collapsed section per unit.** This shape replaces the one
+`landing.md` gives for a stacked pull request, an opening then
+level-two sections. Every other writing rule in `landing.md` holds in
+every part of it: the sentences, the bullets, the names, the punctuation,
+writing for a dyslexic reader, and the scoring.
 
 ```markdown
 Suppliers can now upload a safety document, read it back, and send it for
@@ -181,11 +183,15 @@ review. A reviewer accepts or returns it from the review page.
 
 Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md)
 
-## How to test it
+## Human live-test script
+
+**Time:** about 5 minutes.
 
 1. Sign in as the demo supplier, and open **Upload a document**.
 2. Upload `demo/sample.pdf`. Expect it listed as "Waiting for review".
 3. Sign in as the demo reviewer, open it, and press **Accept**.
+
+**Human result:** Not run.
 
 ## Units
 
@@ -222,10 +228,14 @@ Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/
   branch once. Two or three sentences on what is true now, in the terms
   `landing.md` sets out for an opening, then the plan link, when there is
   a plan, pinned to the head commit as `landing.md` says.
-- **`## How to test it`**: a short numbered script a person can follow
-  in the running app, with what to expect at each step, when the change
-  can be seen or used. Leave it out when nothing a person sees or does
-  changes, and say so in one line instead.
+- **A short human test script**: numbered steps a person can follow in
+  the running app, each with what to expect, when the change can be seen
+  or used. **Use the heading and the fields of the repository's own pull
+  request template where it has one**, such as Turva's
+  `## Human live-test script` with its time, set-up and human result, and
+  a plain `## How to test it` where it has none. Record the human result
+  as not run: only a person can run it. Leave the script out when nothing
+  a person sees or does changes, and say so in one line instead.
 - **A "Merge only after" list**, when there is a wait, goes straight
   after the opening paragraph, as `landing.md` sets out.
 - **Rewrite the opening on every run**, so it always covers every unit.
