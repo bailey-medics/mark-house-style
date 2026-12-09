@@ -50,6 +50,8 @@ These hold on every run, beside the Never list in `landing.md`.
   rather than its subject, and push only with a lease. A hand-run command
   skips every one of those checks, and looks exactly like success. They
   are blocked at the permission layer, for the same reason merging is.
+  A repository's "For the shared skills" section, or its own rules, may
+  name `git stash` as an exception; then follow how they say to use it.
 - **Never rename the branch.** The pull request belongs to the branch's
   name, so a renamed branch gets a second pull request. If the title no
   longer fits, change the title only.

@@ -105,6 +105,17 @@ what is particular to Turva.
   pull request per piece of work, every run after the first rewrites
   pushed commits, so without this every run would stop to ask. Any other
   force-push still needs asking first.
+- **`git stash` is allowed in Turva**, named here as an exception to the
+  Never list in `branch-landing.md`. It is how uncommitted work that
+  belongs to several units is set aside, so each part can be folded into
+  its own unit with `just unit-amend`. The stash list is shared with every
+  worktree and session, so never a bare `git stash`, `pop` or `drop`:
+  - push with a unique message, `git stash push -u -m "<unique tag>"`,
+    and note its SHA from `git stash list --format='%H %gs'`;
+  - take files back from that SHA, with `git checkout <sha> -- <paths>`,
+    and untracked ones from `<sha>^3`;
+  - when every part is folded and the tree matches the stash, drop it by
+    finding its `stash@{n}` from the tag again.
 - **The one exception to "never record AI authorship" is an overnight run**,
   where `specifications/nightly-triage.md` asks for the model to be named in
   the pull request.
