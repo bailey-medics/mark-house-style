@@ -1061,3 +1061,35 @@ unit_file() {
     [ "$(cat a.txt)" = "$(printf 'a1\nA2\na3')" ]
     [ "$(cat b.txt)" = "$(printf 'B1\nb2')" ]
 }
+
+@test "sort finish clears a sort whose work restore put back, and keeps the work" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    printf 'B1\nb2\n' > b.txt
+    unit sort
+    unit sort write 1
+    unit amend 1
+    unit sort restore
+
+    run unit sort finish
+
+    [ "${status}" -eq 0 ]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    [ "$(cat a.txt)" = "$(printf 'a1\nA2\na3')" ]
+    [ "$(cat b.txt)" = "$(printf 'B1\nb2')" ]
+}
+
+@test "sort finish refuses while unfolded work is neither in the tip nor in the tree" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    printf 'B1\nb2\n' > b.txt
+    unit sort
+    unit sort write 1
+    unit amend 1
+
+    run unit sort finish
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"neither all folded nor back in the tree"* ]]
+    git rev-parse --verify --quiet refs/unit-sort/saved
+}

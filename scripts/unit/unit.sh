@@ -937,9 +937,13 @@ sort_finish() {
         fail "No sort is under way here."
     fi
 
-    if ! python3 "${SORT_SCRIPT}" check "${plan}" >/dev/null 2>&1 && has_changes; then
-        fail "The sort's work is not all folded, and the tree has uncommitted changes." \
-            "Fold or keep them first; the saved work is still under ${SORT_REF}."
+    # Clear only when nothing can be lost: every change is folded into the
+    # tip, or `restore` has put the saved work back in the tree.
+    if ! python3 "${SORT_SCRIPT}" check "${plan}" >/dev/null 2>&1 &&
+        ! git diff --quiet "${SORT_REF}" --; then
+        fail "The sort's work is neither all folded nor back in the tree." \
+            "Put it back with 'just unit-sort restore', then finish." \
+            "The saved work is still under ${SORT_REF}."
     fi
 
     git update-ref -d "${SORT_REF}"
