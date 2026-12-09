@@ -304,10 +304,11 @@ Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/
 
 ### Length
 
-GitHub refuses a pull request body over 65,536 characters. Keep each
-unit's section to what a reviewer needs. If the body would still pass
-60,000 characters, stop and report it rather than cut a unit's section
-short.
+Keep each unit's section to what a reviewer needs, but do not stop a run
+for the body's length alone. GitHub's documented limit is 65,536
+characters, yet it has taken a body of 73,809 characters, so post it and
+let GitHub decide. **If GitHub refuses the edit, stop and report it**,
+with the body's length, rather than cut a unit's section short.
 
 ## Draft and ready
 
