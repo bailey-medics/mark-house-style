@@ -10,6 +10,12 @@
 # only new, and is left for the next upgrade. It also reports a weekly
 # full upgrade that has stopped running. Needs no root, and changes
 # nothing but its status file. Safe to run twice.
+#
+# Whenever it finds a problem, it also offers one banner in the banner
+# queue, every run until the problem is fixed. The Mac reads the queue
+# over a connection of its
+# own, such as the banner relay in a VS Code window. So the server never
+# connects to the Mac, and the Mac needs no SSH to hear of a problem.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -93,6 +99,32 @@ full_upgrade_line() {
     fi
 }
 
+# Offers a banner on every run that finds a problem, so a problem left
+# unfixed is raised again each week. A banner lost is better than a check
+# that fails, so nothing here can fail the run.
+offer_banner() {
+    local problems
+    local count
+    local body
+
+    problems="$(UPDATES_LABEL=Server "${here}/updates-banner.sh")"
+
+    if [ -z "${problems}" ] || ! command -v python3 >/dev/null 2>&1; then
+        return 0
+    fi
+
+    count="$(grep -c . <<<"${problems}")"
+    body="$(head -1 <<<"${problems}")"
+
+    if [ "${count}" -gt 1 ]; then
+        body="${body} (and $((count - 1)) more: open a terminal)"
+    fi
+
+    python3 "${here}/../notification/notification-queue.py" write -- \
+        "Updates need attention" "${body}" "updates" "Updates" "" \
+        >/dev/null 2>&1 || true
+}
+
 main() {
     local dir
 
@@ -103,6 +135,8 @@ main() {
         stuck_lines
         full_upgrade_line
     } | write_status "${dir}/status"
+
+    offer_banner
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then

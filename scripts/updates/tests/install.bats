@@ -16,6 +16,7 @@ setup() {
     export UPDATES_STATE_DIR="${BATS_TEST_TMPDIR}/state"
     export UPDATES_CONFIG="${HOME}/.config/updates-check/config"
     export UPDATES_APT_HISTORY="${BATS_TEST_TMPDIR}/history.log"
+    export TURVA_NOTIFY_QUEUE="${BATS_TEST_TMPDIR}/banners.jsonl"
     export FAKE_OS=Linux
 
     mkdir -p "$STUBS" "$HOME"
@@ -40,11 +41,30 @@ STUB
     export PATH="${STUBS}:${PATH}"
 }
 
-@test "on Linux the check goes into the crontab for Mondays at 04:30" {
+@test "on Linux the check goes into the crontab for Mondays at 06:00" {
     run "$SCRIPT"
 
     [ "$status" -eq 0 ]
-    grep -qE '^30 4 \* \* 1 .*/check-server\.sh ' "$CRONTAB"
+    grep -qE '^0 6 \* \* 1 .*/check-server\.sh ' "$CRONTAB"
+}
+
+@test "on Linux an install over the old 04:30 line leaves only the new one" {
+    echo "30 4 * * 1 /old/check-server.sh # mark-house-style updates check" > "$CRONTAB"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(grep -c 'check-server.sh' "$CRONTAB")" -eq 1 ]
+    grep -qE '^0 6 \* \* 1 ' "$CRONTAB"
+}
+
+@test "on Linux the banner is added to the shell's start-up file once" {
+    "$SCRIPT"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(grep -c 'updates-banner.sh' "${HOME}/.bashrc")" -eq 1 ]
 }
 
 @test "on Linux a second install leaves one line and keeps the others" {

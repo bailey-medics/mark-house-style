@@ -4,7 +4,9 @@
 # Usage: install.sh
 #
 # On Linux it adds one line to your own crontab: check-server.sh, on
-# Mondays at 04:30. On a Mac it loads a launchd agent that runs
+# Mondays at 06:00, when somebody is likely to be connected to see its
+# banner, and adds the banner to ~/.bashrc. On a Mac it loads a launchd
+# agent that runs
 # update-mac.sh every day at 04:30, or on waking if the Mac was asleep,
 # copies the example settings into place if there are none, and adds the
 # banner to ~/.zshrc. Needs no root. The scripts run from this checkout,
@@ -20,7 +22,7 @@ SHELL_MARK="# mark-house-style updates banner"
 LABEL="com.mark-house-style.updates"
 
 install_linux() {
-    local line="30 4 * * 1 ${here}/check-server.sh ${CRON_MARK}"
+    local line="0 6 * * 1 ${here}/check-server.sh ${CRON_MARK}"
     local others
 
     # The table is read in full before it is written, so the write cannot
@@ -35,9 +37,10 @@ install_linux() {
         echo "${line}"
     } | crontab -
 
+    add_banner_to_shell "${HOME}/.bashrc"
     "${here}/check-server.sh"
 
-    echo "Installed: the check runs on Mondays at 04:30. It has just run once:"
+    echo "Installed: the check runs on Mondays at 06:00. It has just run once:"
     "${here}/updates-banner.sh"
 }
 

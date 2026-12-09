@@ -12,6 +12,7 @@ setup() {
     export UPDATES_STATE_DIR="${BATS_TEST_TMPDIR}/state"
     export UPDATES_APT_HISTORY="${BATS_TEST_TMPDIR}/history.log"
     export UPDATES_NOW=1796000000
+    export TURVA_NOTIFY_QUEUE="${BATS_TEST_TMPDIR}/banners.jsonl"
     export WAITING=""
     export REFUSED=""
 
@@ -115,4 +116,73 @@ status() {
 
     [ "$status" -eq 0 ]
     [ "$(status)" = "checked 1796000000" ]
+}
+
+@test "a new problem offers one banner in the queue, named for a reader on the Mac" {
+    WAITING="remote-tool"
+    REFUSED="remote-tool"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(wc -l < "$TURVA_NOTIFY_QUEUE")" -eq 1 ]
+    grep -q '"title": "Updates need attention"' "$TURVA_NOTIFY_QUEUE"
+    grep -q '"body": "Server: 1 update is stuck: remote-tool ' "$TURVA_NOTIFY_QUEUE"
+    grep -q '"group": "updates"' "$TURVA_NOTIFY_QUEUE"
+}
+
+@test "the same problem a week later offers its banner again" {
+    WAITING="remote-tool"
+    REFUSED="remote-tool"
+    "$SCRIPT"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(wc -l < "$TURVA_NOTIFY_QUEUE")" -eq 2 ]
+}
+
+@test "a problem that changes offers a banner saying what it is now" {
+    WAITING="remote-tool"
+    REFUSED="remote-tool"
+    "$SCRIPT"
+    WAITING="remote-tool other-tool"
+    REFUSED="remote-tool other-tool"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(wc -l < "$TURVA_NOTIFY_QUEUE")" -eq 2 ]
+    tail -n 1 "$TURVA_NOTIFY_QUEUE" | grep -q "2 updates are stuck"
+}
+
+@test "with nothing wrong no banner is offered" {
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ ! -e "$TURVA_NOTIFY_QUEUE" ]
+}
+
+@test "a problem that clears stops the banners" {
+    WAITING="remote-tool"
+    REFUSED="remote-tool"
+    "$SCRIPT"
+    WAITING=""
+    REFUSED=""
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [ "$(wc -l < "$TURVA_NOTIFY_QUEUE")" -eq 1 ]
+}
+
+@test "more than one problem names the first and counts the rest" {
+    WAITING="remote-tool"
+    REFUSED="remote-tool"
+    upgrade_ran_days_ago 9 > "$UPDATES_APT_HISTORY"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    grep -q "(and 1 more: open a terminal)" "$TURVA_NOTIFY_QUEUE"
 }

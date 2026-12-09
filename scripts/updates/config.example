@@ -3,5 +3,7 @@
 # is missing.
 
 # The server whose update status the Mac fetches and shows, by the name
-# the Mac's ssh knows it by. Leave it out to watch the Mac alone.
+# the Mac's ssh knows it by. Leave it out to watch the Mac alone, such as
+# where SSH to the server is blocked: the server then tells the Mac of its
+# own problems through the banner queue.
 UPDATES_SERVER=<the name ssh knows the server by>

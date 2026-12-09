@@ -123,17 +123,24 @@ stopped running, on the Mac's screen.
 - **`just -g upi`** - install it on this machine. Run it once on the server
   and once on the Mac. It needs no root.
 - **On the server**, a line in your own crontab runs the check on Mondays at
-  04:30. The server installs its own updates; the check tries each one
+  06:00. The server installs its own updates; the check tries each one
   still waiting in a dry run, and records the ones the package tool
   refuses, with its reason. It also records a weekly full upgrade that has
-  not run for over a week.
+  not run for over a week. Whenever it finds a problem, it offers one
+  banner in the banner queue, every week until the problem is fixed. The
+  banner reaches the Mac through the banner
+  relay with no SSH. A banner waits only five minutes, which is why the
+  check runs at an hour when a window is likely to be connected. Each new
+  terminal on the server also shows a line for as long as a problem lasts.
 - **On the Mac**, a launchd agent runs every day at 04:30, or on waking. On
   a Monday, or when the last upgrade is over a week old, it runs
   `brew upgrade` and records what is still out of date. Every day it
-  fetches the server's status, over a connection the Mac opens.
-- **The banner** is a macOS notification after an upgrade, and whenever the
-  problems change, plus a line in each new terminal for as long as a
-  problem lasts. When both machines are well, neither shows.
+  fetches the server's status over SSH, when the settings file names a
+  server. Leave the server out where SSH is blocked: the server's own
+  banner then tells the Mac.
+- **The banner** on the Mac is a macOS notification after an upgrade, and
+  whenever the Mac's problems change, plus a line in each new terminal for
+  as long as a problem lasts. When both machines are well, neither shows.
 - **`just -g ups`** - show the problems now. **`just -g upn`** - run the
   check now, which on the Mac upgrades first.
 

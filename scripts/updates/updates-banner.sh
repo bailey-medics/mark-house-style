@@ -16,8 +16,12 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/updates/updates-lib.sh
 source "${here}/updates-lib.sh"
 
+# UPDATES_LABEL names this machine for a reader somewhere else, such as
+# the server's banner shown on the Mac.
 local_label() {
-    if [ "$(uname -s)" = "Darwin" ]; then
+    if [ -n "${UPDATES_LABEL:-}" ]; then
+        echo "${UPDATES_LABEL}"
+    elif [ "$(uname -s)" = "Darwin" ]; then
         echo "MacBook"
     else
         echo "This machine"
