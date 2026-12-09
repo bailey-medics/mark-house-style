@@ -35,8 +35,8 @@ the word inside a sentence ("could you implement the guard?") all leave the
 conversation a discussion.
 
 - **A skill that exists to land work is the instruction too**, such as
-  `/crpd`, `/arpd`, `/f` and `/cp`, or a repository's own equivalents. Running
-  one is the go-ahead to change code for that run.
+  `/crpd`, `/arpd`, `/srpd`, `/f` and `/cp`, or a repository's own
+  equivalents. Running one is the go-ahead to change code for that run.
 - **`/build-user-story <id>` is the instruction for one build only**: the
   one with that id, in the worktree reserved for it, even when Kaiku typed
   it. It covers changing, building and testing code there, and never a
@@ -118,8 +118,8 @@ Things that look like exceptions to the summary, and are not:
 - **Something genuinely important.** Important content needs fewer words,
   not more, or it will not be read at all.
 
-**There is one exception: a `/crpd` or `/arpd` run where everything
-worked.** Its whole final reply is `Done.`, with no TL;DR. If anything
+**There is one exception: a `/crpd`, `/arpd` or `/srpd` run where
+everything worked.** Its whole final reply is `Done.`, with no TL;DR. If anything
 failed, the reply gives the details of the failure and ends with a TL;DR
 as usual.
 
@@ -166,8 +166,8 @@ TL;DR.
 - **In `branch` mode, each unit is one commit, folded into, never added
   to.** A later change to a unit goes into that unit's commit with
   `just unit-amend <n>`, never on top as a second commit, and `just
-  unit-log` numbers the units. Only do this inside a `/crpd`, `/arpd` or
-  `/f` run, or when asked, and never with a raw `git commit` or
+  unit-log` numbers the units. Only do this inside a `/crpd`, `/arpd`,
+  `/srpd` or `/f` run, or when asked, and never with a raw `git commit` or
   `git rebase`, which skip the checks the recipes make.
 - **On a stack, a stacked branch carries exactly one commit: amend, never
   add.** That commit is the unit being reviewed, so a later change to the

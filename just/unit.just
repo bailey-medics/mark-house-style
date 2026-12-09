@@ -114,6 +114,16 @@ unit-submit:
     exec bash "{{unit_script}}" submit
 
 
+alias unso := unit-sort
+# Sort uncommitted work into the units it belongs to, for /srpd: plan, write <n>, check, restore or finish
+[no-cd]
+[positional-arguments]
+unit-sort *args:
+    #!/usr/bin/env bash
+    cd "${STACK_REPO:-.}"
+    exec bash "{{unit_script}}" sort "$@"
+
+
 alias unh := unit-help
 # List the unit commands, one per line, with their arguments
 [no-cd]

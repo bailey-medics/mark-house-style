@@ -98,9 +98,9 @@ what is particular to Turva.
 
 - **`AGENTS.md` asks agents to commit and push each finished parcel.** The
   general rule is stricter and wins: never commit or push unless asked.
-- **`AGENTS.md` asks before any force-push. Running `/crpd` or `/arpd` is
-  that request**, named here as an exception: only to the run's own
-  `feature/*` branch, and only through `just unit-submit`, which pushes
+- **`AGENTS.md` asks before any force-push. Running `/crpd`, `/arpd` or
+  `/srpd` is that request**, named here as an exception: only to the run's
+  own `feature/*` branch, and only through `just unit-submit`, which pushes
   with a lease and refuses to overwrite a push it has not seen. In one
   pull request per piece of work, every run after the first rewrites
   pushed commits, so without this every run would stop to ask. Any other

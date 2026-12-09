@@ -166,7 +166,11 @@ and `/arpd` amends the stacked branch checked out and rebases the
 branches above. In one pull request per piece of work, such as Turva's,
 `/crpd` adds the unit as the next commit on the piece of work's branch,
 opening its one draft pull request with the first, and `/arpd 3` folds
-the work into unit 3 and replays the units above it. Either way, each
+the work into unit 3 and replays the units above it. `/srpd` sorts the
+work instead: each change goes into the unit that wrote the lines it
+touches, through `just unit-sort`, and any change no unit wrote stops the
+run so the person decides where it goes. It works in one pull request per
+piece of work only, for now. Either way, each
 reviews the unit before anything is pushed, as `/r fix` does: it renders
 what a person sees with the repository's render command, fixes what it
 confirms with a failing test first, and writes the rest into the unit's

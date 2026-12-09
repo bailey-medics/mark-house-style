@@ -26,6 +26,13 @@
 #   submit                   Sync, push with a lease, and open the pull
 #                            request as a draft against the base when there
 #                            is none, or retarget it when its base changed.
+#   sort [step]              Sort uncommitted work into the units it
+#                            belongs to, for /srpd. plan (the default) maps
+#                            each change to a unit and saves the work;
+#                            write <n> writes unit n's share for unit-amend;
+#                            check says whether the tip holds all of it;
+#                            restore puts it back uncommitted; finish clears
+#                            the saved work. See unit_sort.py.
 #
 # The just recipes `unit-*` call this, so the skills never run a raw
 # `git commit`, `git rebase` or `git push`: each of those is blocked for
@@ -61,6 +68,13 @@ readonly AMEND_MARKER="unit-amend-in-progress"
 # branch never claims a base its units are not yet on.
 readonly SYNC_MARKER="unit-sync-in-progress"
 
+# A sort keeps the work it set out with as a commit under this ref, made by
+# `git stash create`, so it never touches the stash list other worktrees
+# share. Its plan sits in git's own folder beside it.
+readonly SORT_REF="refs/unit-sort/saved"
+readonly SORT_PLAN="unit-sort.json"
+readonly SORT_SCRIPT="${HERE}/unit_sort.py"
+
 fail() {
     echo "✗ $1" >&2
 
@@ -73,7 +87,7 @@ fail() {
 }
 
 usage() {
-    sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -875,6 +889,87 @@ command_submit() {
     echo "head=$(git rev-parse HEAD)"
 }
 
+sort_underway() {
+    git rev-parse --verify --quiet "${SORT_REF}" >/dev/null
+}
+
+# Map each uncommitted change to the unit that wrote the lines it touches.
+# The work is saved, and the plan written, only when every change has a
+# home; new work or an unsure change leaves nothing behind.
+sort_plan() {
+    local plan
+    local saved
+    local output
+
+    plan="$(git_dir)/${SORT_PLAN}"
+
+    if sort_underway; then
+        fail "A sort is already under way here." \
+            "Carry it on, or put its work back and clear it with:" \
+            "    just unit-sort restore" \
+            "    just unit-sort finish"
+    fi
+
+    if ! has_changes; then
+        fail "There is nothing uncommitted to sort."
+    fi
+
+    # Untracked files are not in it; the plan counts each as new work.
+    saved="$(git stash create)"
+    [ -n "${saved}" ] || saved="-"
+
+    rm -f "${plan}"
+    # shellcheck disable=SC2046 # one argument per unit hash
+    output="$(python3 "${SORT_SCRIPT}" plan "${plan}" "${saved}" $(units))" || exit 1
+    echo "${output}"
+
+    if [ -f "${plan}" ]; then
+        git update-ref "${SORT_REF}" "${saved}"
+    fi
+}
+
+sort_finish() {
+    local plan
+
+    plan="$(git_dir)/${SORT_PLAN}"
+
+    if ! sort_underway; then
+        fail "No sort is under way here."
+    fi
+
+    if ! python3 "${SORT_SCRIPT}" check "${plan}" >/dev/null 2>&1 && has_changes; then
+        fail "The sort's work is not all folded, and the tree has uncommitted changes." \
+            "Fold or keep them first; the saved work is still under ${SORT_REF}."
+    fi
+
+    git update-ref -d "${SORT_REF}"
+    rm -f "${plan}"
+    echo "The sort is cleared."
+}
+
+command_sort() {
+    local step="${1:-plan}"
+    local plan
+
+    [ "$#" -eq 0 ] || shift
+    plan="$(git_dir)/${SORT_PLAN}"
+
+    require_unit_branch
+    require_no_operation
+
+    case "${step}" in
+        plan) sort_plan ;;
+        write)
+            [ "$#" -eq 1 ] || fail "Name the unit to write: just unit-sort write <n>"
+            python3 "${SORT_SCRIPT}" write "${plan}" "$1"
+            ;;
+        check) python3 "${SORT_SCRIPT}" check "${plan}" ;;
+        restore) python3 "${SORT_SCRIPT}" restore "${plan}" ;;
+        finish) sort_finish ;;
+        *) fail "unit-sort takes plan, write <n>, check, restore or finish, not \"${step}\"." ;;
+    esac
+}
+
 main() {
     local command="${1:-}"
 
@@ -895,6 +990,7 @@ main() {
         files) command_files "$@" ;;
         sync) command_sync ;;
         submit) command_submit ;;
+        sort) command_sort "$@" ;;
         *) usage ;;
     esac
 }

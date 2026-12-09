@@ -929,3 +929,135 @@ own_subjects() {
     [ "${status}" -eq 0 ]
     [ "$(git config branch.feature/topic.unitBase)" = "feature/base" ]
 }
+
+# --- sort ----------------------------------------------------------------
+
+# Two units: unit one writes a.txt, unit two writes b.txt and c.txt.
+two_units_of_lines() {
+    printf 'a1\na2\na3\n' > a.txt
+    unit new topic "Unit one"
+    printf 'b1\nb2\n' > b.txt
+    printf 'c1\n' > c.txt
+    unit add "Unit two"
+}
+
+unit_file() {
+    git show "$(git rev-list --reverse origin/main..HEAD | sed -n "$1p"):$2"
+}
+
+@test "sort sends each change to the unit that wrote its lines, and the folds add back up" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    printf 'B1\nb2\n' > b.txt
+
+    run unit sort
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"unit 1    a.txt  line 2"* ]]
+    [[ "${output}" == *"unit 2    b.txt  line 1"* ]]
+    [[ "${output}" == *"result=ready"* ]]
+
+    unit sort write 1
+    unit amend 1
+    unit sort write 2
+    unit amend 2
+    run unit sort check
+
+    [ "${status}" -eq 0 ]
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+    [ "$(unit_file 1 a.txt)" = "$(printf 'a1\nA2\na3')" ]
+    [ "$(unit_file 1 b.txt 2>/dev/null)" = "" ]
+    [ "$(unit_file 2 b.txt)" = "$(printf 'B1\nb2')" ]
+
+    unit sort finish
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+}
+
+@test "sort gives a line added between a unit's lines to that unit" {
+    two_units_of_lines
+    printf 'a1\nnew\na2\na3\n' > a.txt
+
+    run unit sort
+
+    [[ "${output}" == *"unit 1    a.txt  after line 1"* ]]
+    [[ "${output}" == *"result=ready"* ]]
+}
+
+@test "sort gives a deleted file to the unit that wrote it" {
+    two_units_of_lines
+    rm c.txt
+
+    run unit sort
+    [[ "${output}" == *"unit 2"*"c.txt"* ]]
+
+    unit sort write 2
+    unit amend 2
+    run unit sort check
+
+    [ "${status}" -eq 0 ]
+    ! git cat-file -e HEAD:c.txt
+}
+
+@test "sort stops on a change to lines from before the branch, and saves nothing" {
+    two_units_of_lines
+    echo "changed" > base.txt
+
+    run unit sort
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"new       base.txt"*"lines written before this branch"* ]]
+    [[ "${output}" == *"result=stop"* ]]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    [ "$(cat base.txt)" = "changed" ]
+}
+
+@test "sort counts a new file as new work" {
+    two_units_of_lines
+    echo "fresh" > fresh.txt
+
+    run unit sort
+
+    [[ "${output}" == *"new       fresh.txt"*"a new file"* ]]
+    [[ "${output}" == *"result=stop"* ]]
+}
+
+@test "sort is unsure of one change across two units' lines" {
+    printf 'a1\n' > a.txt
+    unit new topic "Unit one"
+    printf 'a1\na2\n' > a.txt
+    unit add "Unit two"
+    printf 'A1\nA2\n' > a.txt
+
+    run unit sort
+
+    [[ "${output}" == *"unsure    a.txt  lines 1-2"*"units 1 and 2"* ]]
+    [[ "${output}" == *"result=stop"* ]]
+}
+
+@test "sort write refuses when the tip lacks a lower unit's share" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    printf 'B1\nb2\n' > b.txt
+    unit sort
+
+    run unit sort write 2
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"a.txt at the tip is not what the units below 2 should have left"* ]]
+}
+
+@test "sort restore puts the work back uncommitted, and plan refuses while a sort is under way" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    printf 'B1\nb2\n' > b.txt
+    unit sort
+    unit sort write 1
+
+    run unit sort
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"A sort is already under way here."* ]]
+
+    unit sort restore
+    [ "$(cat a.txt)" = "$(printf 'a1\nA2\na3')" ]
+    [ "$(cat b.txt)" = "$(printf 'B1\nb2')" ]
+}

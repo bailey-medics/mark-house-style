@@ -61,9 +61,9 @@ These hold on every run, beside the Never list in `landing.md`.
 
 ## Force-pushing
 
-**Running `/crpd` or `/arpd` is the request to force-push**, only to that
-run's own `feature/*` branch, and only through `just unit-submit`. Each
-run after the first rewrites commits already pushed: `unit-submit` moves
+**Running `/crpd`, `/arpd` or `/srpd` is the request to force-push**, only
+to that run's own `feature/*` branch, and only through `just unit-submit`.
+Each run after the first rewrites commits already pushed: `unit-submit` moves
 the units onto the latest `main`, and an amend rewrites the unit it folds
 into and every unit above. Without this, every run would stop to ask.
 
