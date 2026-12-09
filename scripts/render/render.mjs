@@ -280,8 +280,14 @@ async function keyboardPass(page, limit) {
         }
     });
 
+    // A group of radio buttons with one name is one Tab stop: Tab lands on
+    // the group once and the arrow keys move between its buttons. So each
+    // named group counts once, as the browser does, or a page with a
+    // three-way choice would look as if focus left it two stops early.
     const tabbable = await page.evaluate(() => {
         const selector = "a[href], button, input, select, textarea, summary, [tabindex]";
+        const radioGroups = new Set();
+
         return [...document.querySelectorAll(selector)].filter((element) => {
             if (element.disabled || element.getAttribute("tabindex") === "-1") {
                 return false;
@@ -291,7 +297,20 @@ async function keyboardPass(page, limit) {
             }
             const box = element.getBoundingClientRect();
             const style = getComputedStyle(element);
-            return box.width > 0 && box.height > 0 && style.visibility !== "hidden";
+            if (box.width === 0 || box.height === 0 || style.visibility === "hidden") {
+                return false;
+            }
+
+            if (element instanceof HTMLInputElement && element.type === "radio" && element.name) {
+                const owner = element.form ? [...document.forms].indexOf(element.form) : -1;
+                const group = `${owner} ${element.name}`;
+                if (radioGroups.has(group)) {
+                    return false;
+                }
+                radioGroups.add(group);
+            }
+
+            return true;
         }).length;
     });
 

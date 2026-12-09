@@ -41,6 +41,13 @@ const PAGES = {
         <body><button>Seen focus</button><a href="#x">A link</a></body>`,
     "inert.html": `<!doctype html><body><button>Reachable</button>
         <div inert><button>Behind inert</button></div></body>`,
+    "radios.html": `<!doctype html><style>input:focus-visible,button:focus-visible{outline:3px solid blue}</style>
+        <body><label><input type="radio" name="choice" value="a">A</label>
+        <label><input type="radio" name="choice" value="b">B</label>
+        <label><input type="radio" name="choice" value="c">C</label>
+        <label><input type="radio" name="other" value="x">X</label>
+        <label><input type="radio" name="other" value="y">Y</label>
+        <button>After the choices</button></body>`,
     "unnamed.html": `<!doctype html><style>button:focus-visible{outline:3px solid blue}</style>
         <body><button></button></body>`,
     "errors.html": `<!doctype html><body><p>Errors</p><script>
@@ -211,6 +218,14 @@ describe("measurements", () => {
     test("focus leaving the page before every reachable-looking control is flagged", async () => {
         const result = await renderOne("inert.html");
         assert.match(result.schemes[0].keyboard.flags.join(" "), /Focus left the page after 1 stop\(s\), but 2/);
+    });
+
+    test("a group of radio buttons is one stop, as Tab treats it, so it is not flagged", async () => {
+        const result = await renderOne("radios.html");
+        const keyboard = result.schemes[0].keyboard;
+        assert.equal(keyboard.tabbable, 3);
+        assert.deepEqual(keyboard.stops.map((stop) => stop.role), ["input radio", "input radio", "button"]);
+        assert.deepEqual(keyboard.flags, []);
     });
 
     test("a control with no accessible name is flagged", async () => {
