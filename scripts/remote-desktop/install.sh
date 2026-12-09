@@ -10,7 +10,9 @@
 # an agent can switch for you. And it installs the dev tunnel host as a user
 # service, which reads its tunnel name from ~/.config/remote-desktop/config.
 # The service never starts at boot: only "remote-desktop windows" starts it.
-# Nor does the RDP server, which "windows" starts and "kill" stops.
+# Nor does the RDP server, which "windows" starts and "kill" stops. It also
+# installs xprintidle when it is missing, which the automatic off uses to
+# read how long the desktop has gone unused.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,6 +33,10 @@ config="${home}/.config/remote-desktop/config"
 
 bash -n "${here}/remote-desktop"
 install -o root -g root -m 755 "${here}/remote-desktop" /usr/local/sbin/remote-desktop
+
+if ! command -v xprintidle >/dev/null 2>&1; then
+    apt-get install --yes xprintidle
+fi
 
 rule="$(mktemp)"
 trap 'rm -f "$rule"' EXIT

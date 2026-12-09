@@ -84,8 +84,11 @@ points the tab-topic and notification hooks at the scripts here.
 A Linux dev box can show its desktop two ways, and `just -g rdp` switches between
 them or turns both off. Only one runs at a time, because both start XFCE for
 the same user. Nothing starts at boot, so after a restart both are off, and
-whichever is on turns itself off after `AUTO_OFF_HOURS`, 12 unless the
-settings file says otherwise. Switching on again restarts that clock.
+whichever is on turns itself off after `AUTO_OFF_HOURS` with no key press
+or mouse movement in the desktop, 12 unless the settings file says
+otherwise. Switching on again restarts that clock. A desktop in use stays
+on: when the clock runs out it waits for the time that is left since the
+last use. A long job nobody touches counts as unused.
 
 - **`just -g rdp google`** - Chrome Remote Desktop. It works in a browser through
   most filters, but gives one window, so two screens means stretching it.

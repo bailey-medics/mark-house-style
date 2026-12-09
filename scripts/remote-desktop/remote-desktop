@@ -11,8 +11,14 @@
 #   sudo remote-desktop status    show which is running
 #
 # Nothing starts at boot: whichever is on stays on until it is switched off,
-# the box restarts, or AUTO_OFF_HOURS pass (12 unless the settings file says
-# otherwise; 0 for never). Switching on again restarts that clock. Switching to google ends the RDP desktop, and to
+# the box restarts, or AUTO_OFF_HOURS pass with no key press or mouse
+# movement in the desktop (12 unless the settings file says otherwise; 0
+# for never). Switching on again restarts that clock. When the clock runs
+# out, the switch runs itself as "auto-off", a mode the timer alone uses: it
+# turns off if the desktop has gone unused that long, and otherwise waits
+# for the time that is left. A desktop whose idle time cannot be read is
+# turned off, since a way in that nobody is watching should not stay open.
+# Switching to google ends the RDP desktop, and to
 # windows ends the Chrome Remote Desktop one, so anything unsaved there is
 # lost. Off leaves the RDP desktop open on the box, unreachable without the
 # tunnel, because the RDP server only listens on the box itself; the
@@ -30,9 +36,12 @@ set -euo pipefail
 
 tunnel_service=devtunnel-desktop.service
 auto_off=remote-desktop-auto-off
+auto_off_again=remote-desktop-auto-off-again
 installed=/usr/local/sbin/remote-desktop
 default_hours=12
+shortest_wait=60
 rdp_xorg='^/usr/lib/xorg/Xorg :1[0-9] .*xrdp/xorg\.conf'
+crd_xorg='^/usr/lib/xorg/Xorg :[0-9]+ .*chrome_remote_desktop'
 
 usage() {
     echo "usage: remote-desktop google|windows|off|kill|status" >&2
@@ -41,7 +50,7 @@ usage() {
 mode="${1:-status}"
 
 case "$mode" in
-    google | windows | off | kill | status) ;;
+    google | windows | off | kill | status | auto-off) ;;
     *)
         usage
         exit 2
@@ -97,12 +106,24 @@ auto_off_hours() {
 }
 
 cancel_auto_off() {
-    systemctl stop "${auto_off}.timer" 2>/dev/null || true
-    systemctl reset-failed "${auto_off}.timer" "${auto_off}.service" 2>/dev/null || true
+    systemctl stop "${auto_off}.timer" "${auto_off_again}.timer" 2>/dev/null || true
+    systemctl reset-failed "${auto_off}.timer" "${auto_off}.service" \
+        "${auto_off_again}.timer" "${auto_off_again}.service" 2>/dev/null || true
 }
 
-# A one-off timer that runs "off" later. It is transient, so a restart drops
-# it, and a restart already leaves everything off.
+# A one-off timer that runs "auto-off" later, under the unit name given. It
+# is transient, so a restart drops it, and a restart already leaves
+# everything off. The unit is told its own name, so that a check which
+# has to wait again can use the other name: its own is still in use
+# while it runs.
+schedule_check() {
+    local unit="$1"
+    local delay="$2"
+
+    systemd-run --quiet --collect --unit="$unit" --on-active="$delay" \
+        --setenv=SUDO_USER="$user" --setenv=AUTO_OFF_UNIT="$unit" "$installed" auto-off
+}
+
 schedule_auto_off() {
     local hours
 
@@ -114,21 +135,106 @@ schedule_auto_off() {
         return
     fi
 
-    systemd-run --quiet --collect --unit="$auto_off" --on-active="${hours}h" \
-        --setenv=SUDO_USER="$user" "$installed" off
-    echo "Automatic off: in ${hours} hours"
+    schedule_check "$auto_off" "${hours}h"
+    echo "Automatic off: after ${hours} hours without use"
 }
 
 auto_off_at() {
     local next
 
-    next="$(systemctl list-timers --all --no-legend "${auto_off}.timer" 2>/dev/null | awk 'NF {print $1, $2, $3, $4; exit}')"
+    next="$(systemctl list-timers --all --no-legend "${auto_off}.timer" "${auto_off_again}.timer" 2>/dev/null |
+        awk 'NF && $1 != "-" {print $1, $2, $3, $4; exit}')"
 
-    if [ -n "$next" ] && [ "$next" != "- - - -" ]; then
-        echo "$next"
+    if [ -n "$next" ]; then
+        echo "checks for use at ${next}"
     else
         echo "not set"
     fi
+}
+
+# Seconds since the last key press or mouse movement in whichever desktop
+# is running. Fails when there is no desktop or its idle time cannot be
+# read, such as when xprintidle is not installed.
+idle_seconds() {
+    local home line display auth ms
+
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    line="$(pgrep -u "$user" -af "$crd_xorg" | head -n 1 || true)"
+
+    if [ -z "$line" ]; then
+        line="$(pgrep -u "$user" -af "$rdp_xorg" | head -n 1 || true)"
+    fi
+
+    display="$(sed -n 's/^[0-9]* [^ ]* \(:[0-9][0-9]*\) .*/\1/p' <<<"$line")"
+    auth="$(sed -n 's/.* -auth \([^ ]*\).*/\1/p' <<<"$line")"
+
+    if [ -z "$display" ]; then
+        return 1
+    fi
+
+    case "$auth" in
+        "") auth="${home}/.Xauthority" ;;
+        /*) ;;
+        *) auth="${home}/${auth}" ;;
+    esac
+
+    ms="$(runuser -u "$user" -- env DISPLAY="$display" XAUTHORITY="$auth" xprintidle 2>/dev/null || true)"
+
+    if ! [[ "$ms" =~ ^[0-9]{1,15}$ ]]; then
+        return 1
+    fi
+
+    echo "$((10#$ms / 1000))"
+}
+
+switch_off() {
+    cancel_auto_off
+    systemctl --user -M "${user}@" stop "$tunnel_service"
+    systemctl disable --quiet --now "$crd"
+}
+
+# What the timer runs: off after AUTO_OFF_HOURS without use, else wait for
+# the time that is left and check again.
+auto_off_check() {
+    local hours limit idle left next
+
+    hours="$(auto_off_hours)"
+
+    if [ "$hours" -eq 0 ]; then
+        echo "Automatic off: never (AUTO_OFF_HOURS=0)"
+        return
+    fi
+
+    limit="$((hours * 3600))"
+
+    if ! idle="$(idle_seconds)"; then
+        switch_off
+        echo "Off: the desktop's idle time could not be read, so it was turned off."
+        return
+    fi
+
+    if [ "$idle" -ge "$limit" ]; then
+        switch_off
+        echo "Off: no key press or mouse movement for ${hours} hours."
+        return
+    fi
+
+    left="$((limit - idle))"
+
+    if [ "$left" -lt "$shortest_wait" ]; then
+        left="$shortest_wait"
+    fi
+
+    next="$auto_off"
+
+    if [ "${AUTO_OFF_UNIT:-}" = "$auto_off" ]; then
+        next="$auto_off_again"
+    fi
+
+    systemctl stop "${next}.timer" 2>/dev/null || true
+    systemctl reset-failed "${next}.timer" "${next}.service" 2>/dev/null || true
+    schedule_check "$next" "${left}s"
+    echo "Still in use: last used ${idle} seconds ago, so checking again in ${left} seconds."
 }
 
 rdp_desktop() {
@@ -168,10 +274,11 @@ case "$mode" in
         echo "then connect Windows App to localhost:3389."
         ;;
     off)
-        cancel_auto_off
-        systemctl --user -M "${user}@" stop "$tunnel_service"
-        systemctl disable --quiet --now "$crd"
+        switch_off
         echo "Off: no remote desktop is reachable. Turn one on with google or windows."
+        ;;
+    auto-off)
+        auto_off_check
         ;;
     kill)
         cancel_auto_off
