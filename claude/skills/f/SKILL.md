@@ -460,6 +460,12 @@ the recipes and the description follow.
   - **`main`, or a branch level with `origin/main`** - a first unit.
     `git fetch origin main` and make the same `0 0` check; if it is
     behind, stop and say so. The first `/crpd` cuts the branch.
+  - **Level with `origin/<base>`, where the plan says it builds on that
+    branch** - a first unit on top of another piece of work. `git fetch
+    origin <base>` and make the same `0 0` check against `origin/<base>`.
+    The first `/crpd` cuts the branch with the base, as
+    `branch-landing.md` sets out under "Building on another piece of
+    work".
   - **A stacked branch, or any other branch** - stop and ask. The plan
     lands as one pull request here, and neither is one.
 

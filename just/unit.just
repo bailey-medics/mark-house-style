@@ -19,10 +19,10 @@ unit_script := source_directory() / ".." / "scripts" / "unit" / "unit.sh"
 
 
 alias unn := unit-new
-# Start a piece of work: cut feature/<topic> from origin/main and commit everything as unit 1
+# Start a piece of work: cut feature/<topic> from origin/main, or from origin/<base> to build on another piece of work, and commit everything as unit 1
 [no-cd]
 [positional-arguments]
-unit-new topic message:
+unit-new topic message base="":
     #!/usr/bin/env bash
     cd "${STACK_REPO:-.}"
     exec bash "{{unit_script}}" new "$@"
@@ -97,7 +97,7 @@ unit-files n="" patch="":
 
 
 alias uns := unit-sync
-# Rebase this branch's units onto the latest origin/main
+# Rebase this branch's units onto the latest origin/main, or its base's tip
 [no-cd]
 unit-sync:
     #!/usr/bin/env bash

@@ -6,9 +6,12 @@
 # GitHub, so pushes are real. `gh` is a stub on PATH:
 #
 #   - `gh stack view` prints a stack only when STUB_STACKED is set.
-#   - `gh pr list --state <state> ... --jq <filter>` runs the filter over
-#     the file pulls-<state>.json, or over an empty list.
-#   - `gh pr create` records its arguments and opens pull request #101.
+#   - `gh pr list --head <branch> --state <state> ... --jq <filter>` runs
+#     the filter over pulls-<state>-<branch>.json, with each / in the
+#     branch written _, then over pulls-<state>.json, or an empty list.
+#   - `gh pr create` records its arguments and opens pull request #101,
+#     against the base it was given.
+#   - `gh pr edit` records its arguments.
 
 setup() {
     SCRIPT="${BATS_TEST_DIRNAME}/../unit.sh"
@@ -28,21 +31,37 @@ fi
 
 if [ "$1 $2" = "pr create" ]; then
     printf '%s\n' "$@" > "${STUB}/created"
-    echo '[{"number":101,"isDraft":true}]' > "${STUB}/pulls-open.json"
+    base=""
+    previous=""
+    for argument in "$@"; do
+        [ "${previous}" = "--base" ] && base="${argument}"
+        previous="${argument}"
+    done
+    echo "[{\"number\":101,\"isDraft\":true,\"baseRefName\":\"${base}\"}]" > "${STUB}/pulls-open.json"
+    exit 0
+fi
+
+if [ "$1 $2" = "pr edit" ]; then
+    printf '%s\n' "$@" > "${STUB}/edited"
     exit 0
 fi
 
 state=""
+head=""
 filter="."
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --state) state="$2"; shift ;;
+        --head) head="$2"; shift ;;
         --jq) filter="$2"; shift ;;
     esac
     shift
 done
 
-file="${STUB}/pulls-${state}.json"
+file="${STUB}/pulls-${state}-${head//\//_}.json"
+if [ ! -f "${file}" ]; then
+    file="${STUB}/pulls-${state}.json"
+fi
 if [ -f "${file}" ]; then
     jq -r "${filter}" "${file}"
 else
@@ -97,6 +116,47 @@ three_units() {
 
 subjects() {
     git log --reverse --format=%s origin/main..HEAD
+}
+
+# Another piece of work on GitHub, feature/base, with a unit of its own,
+# and this checkout moved to its tip.
+base_on_github() {
+    other_clone
+    (cd "${OTHER}" && git switch --quiet -c feature/base \
+        && echo "base work" > base-work.txt && git add base-work.txt \
+        && git commit --quiet -m "Base work" && git push --quiet origin feature/base)
+    git fetch --quiet origin
+    git switch --quiet --detach origin/feature/base
+}
+
+# Two units built on feature/base.
+two_units_on_base() {
+    base_on_github
+    echo "one" > one.txt
+    unit new topic "Unit one" feature/base
+    echo "two" > two.txt
+    unit add "Unit two"
+}
+
+# The base rewrites its own unit and pushes, as a unit branch does when it
+# syncs or amends.
+base_rewrites_itself() {
+    (cd "${OTHER}" && echo "base work, amended" > base-work.txt \
+        && git commit --quiet --all --amend -m "Base work, amended" \
+        && git push --quiet --force origin feature/base)
+}
+
+# The base's pull request merges into main with a merge commit.
+base_merges() {
+    (cd "${OTHER}" && git switch --quiet main && git pull --quiet origin main \
+        && git merge --quiet --no-ff feature/base -m "Merge feature/base" \
+        && git push --quiet origin main)
+    echo '[{"number":274}]' > "${STUB}/pulls-merged-feature_base.json"
+    echo '[]' > "${STUB}/pulls-open-feature_base.json"
+}
+
+own_subjects() {
+    git log --reverse --format=%s "$(git config branch.feature/topic.unitBaseCommit)..HEAD"
 }
 
 # --- new -----------------------------------------------------------------
@@ -638,6 +698,209 @@ subjects() {
     [[ "${output}" == *"uncommitted work"* ]]
 }
 
+# --- building on another piece of work -------------------------------------
+
+@test "new with a base cuts from the base's tip and records it" {
+    base_on_github
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" feature/base
+
+    [ "${status}" -eq 0 ]
+    [ "$(git branch --show-current)" = "feature/topic" ]
+    [ "$(git config branch.feature/topic.unitBase)" = "feature/base" ]
+    [ "$(git config branch.feature/topic.unitBaseCommit)" = "$(git rev-parse origin/feature/base)" ]
+    [[ "${output}" == *"Built on feature/base"* ]]
+    [[ "${output}" == *"  1  "*"Unit one"* ]]
+    [[ "${output}" != *"Base work"* ]]
+}
+
+@test "new with a base refuses away from the base's tip" {
+    base_on_github
+    git switch --quiet --detach origin/main
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" feature/base
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"not at origin/feature/base"* ]]
+    [[ "${output}" == *"git switch --detach origin/feature/base"* ]]
+}
+
+@test "new refuses a base whose pull request has merged" {
+    base_on_github
+    echo '[{"number":274}]' > "${STUB}/pulls-merged-feature_base.json"
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" feature/base
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"feature/base has merged"* ]]
+}
+
+@test "new refuses a base GitHub does not have" {
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" feature/missing
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"no branch feature/missing"* ]]
+}
+
+@test "new refuses a base that is not a piece of work" {
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" release
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"not a piece of work"* ]]
+}
+
+@test "new with main as the base records no base" {
+    echo "one" > one.txt
+
+    run unit new topic "Unit one" main
+
+    [ "${status}" -eq 0 ]
+    [ -z "$(git config --get branch.feature/topic.unitBase || true)" ]
+}
+
+@test "units on a base are numbered from the branch's own first unit" {
+    two_units_on_base
+
+    run unit log
+
+    [[ "${output}" == *"  1  "*"Unit one"* ]]
+    [[ "${output}" == *"  2  "*"Unit two"* ]]
+    [[ "${output}" != *"Base work"* ]]
+
+    echo "more" >> one.txt
+    run unit amend 1
+
+    [ "${status}" -eq 0 ]
+    [ "$(own_subjects)" = "$(printf 'Unit one\nUnit two')" ]
+    [ "$(git show HEAD~1:one.txt)" = "$(printf 'one\nmore')" ]
+}
+
+@test "log says when the base has moved on" {
+    two_units_on_base
+    base_rewrites_itself
+    git fetch --quiet origin
+
+    run unit log
+
+    [[ "${output}" == *"origin/feature/base has moved on"* ]]
+}
+
+@test "sync moves only the branch's own units onto a base that rewrote itself" {
+    two_units_on_base
+    base_rewrites_itself
+
+    run unit sync
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"Moved onto origin/feature/base"* ]]
+    [ "$(git config branch.feature/topic.unitBaseCommit)" = "$(git rev-parse origin/feature/base)" ]
+    [ "$(own_subjects)" = "$(printf 'Unit one\nUnit two')" ]
+    ! git log --format=%s | grep -qx "Base work"
+}
+
+@test "a sync onto the base that conflicts records the new base only once continued" {
+    base_on_github
+    echo "mine" > base-work.txt
+    unit new topic "Unit one" feature/base
+    old_base="$(git config branch.feature/topic.unitBaseCommit)"
+    base_rewrites_itself
+
+    run unit sync
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"base-work.txt"* ]]
+    [ "$(git config branch.feature/topic.unitBaseCommit)" = "${old_base}" ]
+
+    echo "settled" > base-work.txt
+    git add base-work.txt
+    run unit continue
+
+    [ "${status}" -eq 0 ]
+    [ "$(git config branch.feature/topic.unitBaseCommit)" = "$(git rev-parse origin/feature/base)" ]
+    [ "$(own_subjects)" = "Unit one" ]
+}
+
+@test "abort of a stopped sync onto the base keeps the old base" {
+    base_on_github
+    echo "mine" > base-work.txt
+    unit new topic "Unit one" feature/base
+    old_base="$(git config branch.feature/topic.unitBaseCommit)"
+    old_head="$(git rev-parse HEAD)"
+    base_rewrites_itself
+    run unit sync
+
+    run unit abort
+
+    [ "${status}" -eq 0 ]
+    [ "$(git rev-parse HEAD)" = "${old_head}" ]
+    [ "$(git config branch.feature/topic.unitBaseCommit)" = "${old_base}" ]
+    [ ! -f .git/unit-sync-in-progress ]
+}
+
+@test "sync moves the units onto main once the base has merged, and forgets the base" {
+    two_units_on_base
+    base_merges
+
+    run unit sync
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"feature/base has merged"* ]]
+    [ -z "$(git config --get branch.feature/topic.unitBase || true)" ]
+    git merge-base --is-ancestor origin/main HEAD
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+}
+
+@test "sync onto main drops the base's old copies when it merged rewritten" {
+    two_units_on_base
+    base_rewrites_itself
+    base_merges
+
+    run unit sync
+
+    [ "${status}" -eq 0 ]
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+    ! git log --format=%s | grep -qx "Base work"
+}
+
+@test "submit opens the pull request against the base" {
+    two_units_on_base
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+    grep -A1 -x -- "--base" "${STUB}/created" | grep -qx "feature/base"
+    [ "$(git rev-parse HEAD)" = "$(git --git-dir="${REMOTE}" rev-parse feature/topic)" ]
+}
+
+@test "submit retargets the pull request to main once the base has merged" {
+    two_units_on_base
+    unit submit
+    base_merges
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"#101 now targets main"* ]]
+    grep -A1 -x -- "--base" "${STUB}/edited" | grep -qx "main"
+}
+
+@test "submit on main leaves a pull request against main alone" {
+    three_units
+    unit submit
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+    [ ! -f "${STUB}/edited" ]
+}
+
 # --- the just recipes ------------------------------------------------------
 
 @test "the recipes pass a message holding a backtick through untouched" {
@@ -654,4 +917,15 @@ subjects() {
 
     [ "${status}" -eq 0 ]
     [ "$(subjects)" = 'fix: `$(echo no)` stays text' ]
+}
+
+@test "the new recipe passes a base through" {
+    base_on_github
+    echo "one" > one.txt
+    recipes="${BATS_TEST_DIRNAME}/../../../just/unit.just"
+
+    run just --justfile "${recipes}" unit-new topic "Unit one" feature/base
+
+    [ "${status}" -eq 0 ]
+    [ "$(git config branch.feature/topic.unitBase)" = "feature/base" ]
 }

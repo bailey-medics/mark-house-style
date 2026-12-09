@@ -476,6 +476,10 @@ as they do on a stack.
      whole piece of work, as "The title" in `branch-landing.md` sets out,
      so read the plan, when there is one, as well as the diff before
      choosing it, and check its key word is free.
+   - **Level with `origin/<base>`, where the plan or the person says the
+     work builds on that branch**: `just unit-new <topic> "<message>"
+     <base>`, as "Building on another piece of work" in
+     `branch-landing.md` sets out. The topic is chosen the same way.
    - **On a unit branch**: `just unit-add "<message>"`.
    - **When a branch's pull request has merged**, `just stack-fresh`
      first, then `just unit-new`, as `branch-landing.md` sets out.

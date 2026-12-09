@@ -21,7 +21,9 @@ imports the global one, run them as written; anywhere else, run them as
 `just -g unit-*`. `just unit-help` lists them.
 
 - **`just unit-new <topic> "<message>"`** cuts `feature/<topic>` from the
-  latest `origin/main` and commits everything as unit 1.
+  latest `origin/main` and commits everything as unit 1. With a third
+  argument, `just unit-new <topic> "<message>" <base>`, it cuts from
+  `origin/<base>` instead: see "Building on another piece of work".
 - **`just unit-add "<message>"`** commits everything as the next unit.
 - **`just unit-amend <n> ["<message>"]`** folds everything into unit `n`,
   counted from 1 at the oldest, and replays the units above it. With a
@@ -32,9 +34,10 @@ imports the global one, run them as written; anywhere else, run them as
 - **`just unit-log`** lists the units, numbered, and the pull request.
 - **`just unit-files [n] [p]`** shows what unit `n` changes against the
   unit below it, the last by default, or its whole patch with `p`.
-- **`just unit-sync`** moves the units onto the latest `origin/main`.
+- **`just unit-sync`** moves the units onto the latest `origin/main`, or
+  the base's latest tip on a branch built on another piece of work.
 - **`just unit-submit`** syncs, pushes, and opens the pull request as a
-  draft when there is none. Its last two lines are
+  draft when there is none, against the base when there is one. Its last two lines are
   `pull_request=<number>` and `head=<commit>`.
 
 ## Never, on a unit branch
@@ -84,6 +87,11 @@ git branch --show-current
   `git rev-list --left-right --count HEAD...origin/main` must report
   `0 0`; `main` can be checked out in one worktree only, so the others
   park on a temporary branch at its tip.
+- **Level with `origin/<base>`, where the plan or the person says the
+  work builds on that branch** - there is no unit branch yet. `/crpd`
+  starts one with `just unit-new <topic> "<message>" <base>`. Move there
+  first with `git switch --detach origin/<base>`, which carries the
+  uncommitted work.
 - **On a unit branch whose pull request has not merged** - the ordinary
   case. Carry on.
 - **On a unit branch whose pull request has merged** - the branch is
@@ -106,6 +114,27 @@ git branch --show-current
   conflicted files from `git status --short`, unless the skill's own file
   says how to settle it. The recipes refuse to start anything else while
   one is stopped.
+
+## Building on another piece of work
+
+**A piece of work can build on another whose pull request has not
+merged yet**, when the person or the plan asks for it. Its branch is cut
+from the other one's tip, and its pull request targets that branch, so it
+shows only its own units. Without a base, everything is as above.
+
+- **Two git settings record the base**: `branch.<name>.unitBase`, its
+  name, and `branch.<name>.unitBaseCommit`, the commit the units sit on.
+  The recipes keep them; never set them by hand.
+- **The units are counted from the recorded commit**, not from where the
+  branch left `main`, so `just unit-log` numbers only this piece of work.
+- **The base rewrites itself**, as every unit branch does when it syncs or
+  amends. `just unit-sync` moves only this branch's own units onto its new
+  tip, and records the new commit.
+- **Once the base has merged**, `just unit-sync` moves the units onto
+  `origin/main` and forgets the base, and `just unit-submit` retargets the
+  pull request to `main`. The branch is then an ordinary unit branch.
+- **The description says so**, in a "Merge only after" list naming the
+  base's pull request, as `landing.md` sets out.
 
 ## Push
 

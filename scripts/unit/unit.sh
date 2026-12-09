@@ -4,8 +4,10 @@
 #
 # Usage: unit.sh <command> [arguments]
 #
-#   new <topic> <message>    Cut feature/<topic> from origin/main and commit
-#                            everything as the first unit.
+#   new <topic> <message> [base]
+#                            Cut feature/<topic> from origin/main, or from
+#                            origin/<base> to build on another piece of
+#                            work, and commit everything as the first unit.
 #   add <message>            Commit everything as the next unit.
 #   amend <n> [message]      Fold everything into unit n, counted from 1 at
 #                            the oldest, and replay the units above it. With
@@ -18,9 +20,12 @@
 #   check                    Exit 0 on a unit branch, 1 anywhere else.
 #   files [n] [p]            What unit n changes, the last by default, or
 #                            its patch with p.
-#   sync                     Rebase the branch onto the latest origin/main.
+#   sync                     Rebase the branch onto the latest origin/main,
+#                            or its base's latest tip. Once the base has
+#                            merged, move onto origin/main instead.
 #   submit                   Sync, push with a lease, and open the pull
-#                            request as a draft when there is none.
+#                            request as a draft against the base when there
+#                            is none, or retarget it when its base changed.
 #
 # The just recipes `unit-*` call this, so the skills never run a raw
 # `git commit`, `git rebase` or `git push`: each of those is blocked for
@@ -28,6 +33,15 @@
 #
 # A unit branch is a `feature/*` branch that is not in a gh-stack stack.
 # Its units are the commits between where it left origin/main and its tip.
+#
+# A branch cut with a base builds on another piece of work's branch, whose
+# pull request has not merged yet. Two git settings record it, so every
+# recipe agrees: `branch.<name>.unitBase`, the base's name, and
+# `branch.<name>.unitBaseCommit`, the base's commit the units sit on. The
+# base is a unit branch too, so it is rewritten whenever it syncs or
+# amends; the recorded commit, not a merge base, is what tells this
+# branch's units from the base's old copies. Without the settings the base
+# is origin/main, exactly as before.
 #
 # Exit codes: 0 done, 1 refused or stopped (the message says why), 2 a
 # usage error.
@@ -41,6 +55,12 @@ readonly MERGED_SCRIPT="${HERE}/../stack/stack-branch-merged.sh"
 # fixup commit, so that giving up a stopped amend can put the work back.
 readonly AMEND_MARKER="unit-amend-in-progress"
 
+# Written in git's own folder while a sync onto a base runs, holding the
+# base commit the units will sit on, or "trunk" once the base has merged.
+# A sync that stops on a conflict records it only when it finishes, so the
+# branch never claims a base its units are not yet on.
+readonly SYNC_MARKER="unit-sync-in-progress"
+
 fail() {
     echo "✗ $1" >&2
 
@@ -53,7 +73,7 @@ fail() {
 }
 
 usage() {
-    sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,28p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -69,6 +89,51 @@ trunk() {
 
 fetch_trunk() {
     git fetch --quiet origin "$(trunk)"
+}
+
+# The other piece of work this branch builds on, or nothing when it is
+# built on the trunk.
+recorded_base() {
+    git config --get "branch.$(current_branch).unitBase" 2>/dev/null || true
+}
+
+# The branch the units sit on: the recorded base, or the trunk.
+base_branch() {
+    local base
+
+    base="$(recorded_base)"
+
+    echo "${base:-$(trunk)}"
+}
+
+record_base() {
+    local branch="$1"
+    local base="$2"
+    local commit="$3"
+
+    git config "branch.${branch}.unitBase" "${base}"
+    git config "branch.${branch}.unitBaseCommit" "${commit}"
+}
+
+forget_base() {
+    local branch="$1"
+
+    git config --unset "branch.${branch}.unitBase" 2>/dev/null || true
+    git config --unset "branch.${branch}.unitBaseCommit" 2>/dev/null || true
+}
+
+# Exit 0 when the base's pull request has merged, 1 when it has not, and 2
+# when GitHub could not be asked.
+base_merged() {
+    local status=0
+
+    bash "${MERGED_SCRIPT}" "$1" >/dev/null || status=$?
+
+    case "${status}" in
+        0) return 1 ;;
+        1) return 0 ;;
+        *) return 2 ;;
+    esac
 }
 
 current_branch() {
@@ -200,18 +265,46 @@ require_no_operation() {
     fi
 }
 
-# Where the branch left the trunk. Units are the commits after it.
+# Where the branch left its base. Units are the commits after it. On the
+# trunk that is the merge base. On another piece of work it is the commit
+# recorded when the units last moved onto it, because the base rewrites
+# its own commits and a merge base would count its old copies as units.
 base_commit() {
+    local branch
+    local commit
+
+    branch="$(current_branch)"
+
+    if [ -n "$(recorded_base)" ]; then
+        commit="$(git config --get "branch.${branch}.unitBaseCommit" 2>/dev/null || true)"
+
+        if [ -z "${commit}" ] || ! git merge-base --is-ancestor "${commit}" HEAD 2>/dev/null; then
+            fail "${branch} is recorded as built on $(recorded_base), but the commit it sat on is not under it." \
+                "Check the branch by hand: git log --oneline origin/$(recorded_base)..HEAD"
+        fi
+
+        echo "${commit}"
+        return 0
+    fi
+
     git merge-base HEAD "origin/$(trunk)"
 }
 
 # The units, oldest first, one full hash a line.
 units() {
-    git rev-list --reverse "$(base_commit)..HEAD"
+    local base
+
+    base="$(base_commit)"
+
+    git rev-list --reverse "${base}..HEAD"
 }
 
 unit_count() {
-    git rev-list --count "$(base_commit)..HEAD"
+    local base
+
+    base="$(base_commit)"
+
+    git rev-list --count "${base}..HEAD"
 }
 
 # The hash of unit n, failing with the range when n is not one.
@@ -276,15 +369,19 @@ replay() {
 command_new() {
     local topic="${1:-}"
     local message="${2:-}"
+    local base="${3:-}"
     local branch
-    local trunk_name
+    local start
 
     if [ -z "${topic}" ] || [ -z "${message}" ]; then
         usage
     fi
 
     branch="$(branch_name "${topic}")"
-    trunk_name="$(trunk)"
+
+    if [ "${base}" = "$(trunk)" ]; then
+        base=""
+    fi
 
     require_plain_message "${message}"
     require_no_operation
@@ -293,14 +390,30 @@ command_new() {
         fail "There is nothing to commit, so there is no unit to start with."
     fi
 
-    fetch_trunk
+    if [ "${base}" = "${branch}" ]; then
+        fail "${branch} cannot be built on itself."
+    fi
 
-    # Cut from the trunk's tip only. A branch cut from anywhere else carries
+    if [ -n "${base}" ]; then
+        require_open_base "${base}"
+        start="origin/${base}"
+    else
+        fetch_trunk
+        start="origin/$(trunk)"
+    fi
+
+    # Cut from the base's tip only. A branch cut from anywhere else carries
     # commits that are not this work, and its pull request shows them. A
     # re-run after a pre-commit hook stopped the first commit finds the
     # branch made and still at the tip, and commits onto it.
-    if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/${trunk_name}")" ]; then
-        fail "Refusing to start a piece of work here: this checkout is not at origin/${trunk_name}." \
+    if [ "$(git rev-parse HEAD)" != "$(git rev-parse "${start}")" ]; then
+        if [ -n "${base}" ]; then
+            fail "Refusing to start a piece of work here: this checkout is not at ${start}." \
+                "Move to it first, carrying the uncommitted work across:" \
+                "    git switch --detach ${start}"
+        fi
+
+        fail "Refusing to start a piece of work here: this checkout is not at ${start}." \
             "Move to it first, carrying the uncommitted work across:" \
             "    just stack-fresh"
     fi
@@ -313,10 +426,43 @@ command_new() {
         git switch --quiet -c "${branch}"
     fi
 
+    if [ -n "${base}" ]; then
+        record_base "${branch}" "${base}" "$(git rev-parse "${start}")"
+    fi
+
     git add -A
     git commit --quiet -m "${message}"
 
     command_log
+}
+
+# Fetch a base that is still another piece of work in progress, refusing
+# one that has merged or that GitHub does not have.
+require_open_base() {
+    local base="$1"
+    local status=0
+
+    case "${base}" in
+        feature/*) ;;
+        *) fail "${base} is not a piece of work to build on: a base is a feature/* branch." ;;
+    esac
+
+    base_merged "${base}" || status=$?
+
+    case "${status}" in
+        0)
+            fail "${base} has merged, so there is nothing to build on: its work is on $(trunk)." \
+                "Start from origin/$(trunk) instead: just unit-new <topic> \"<message>\""
+            ;;
+        2)
+            echo "⚠ Could not ask GitHub whether ${base} has merged; carrying on." >&2
+            ;;
+    esac
+
+    if ! git fetch --quiet origin "${base}" 2>/dev/null; then
+        fail "GitHub has no branch ${base} to build on." \
+            "Push it first, or check the name."
+    fi
 }
 
 command_add() {
@@ -410,6 +556,7 @@ command_continue() {
     fi
 
     rm -f "${dir}/${AMEND_MARKER}"
+    finish_sync
 
     command_log
 }
@@ -438,7 +585,7 @@ command_abort() {
         git restore --quiet --staged .
     fi
 
-    rm -f "${dir}/${AMEND_MARKER}"
+    rm -f "${dir}/${AMEND_MARKER}" "${dir}/${SYNC_MARKER}"
 
     echo "  Gave up. The branch is as it was before."
 }
@@ -458,6 +605,10 @@ command_log() {
 
     echo "  ${branch}"
 
+    if [ -n "$(recorded_base)" ]; then
+        echo "  Built on $(recorded_base), not origin/$(trunk)."
+    fi
+
     while IFS= read -r commit; do
         [ -z "${commit}" ] && continue
         number=$((number + 1))
@@ -468,10 +619,20 @@ command_log() {
         echo "       No units yet."
     fi
 
-    behind="$(git rev-list --count "HEAD..origin/$(trunk)" 2>/dev/null || echo 0)"
+    if [ -n "$(recorded_base)" ]; then
+        # The base rewrites its own commits, so a count of what this branch
+        # lacks would count its old copies too. Whether it has moved at all
+        # is the honest answer.
+        if git rev-parse --verify --quiet "refs/remotes/origin/$(recorded_base)" >/dev/null \
+            && [ "$(git rev-parse "refs/remotes/origin/$(recorded_base)")" != "$(base_commit)" ]; then
+            echo "  ⚠ origin/$(recorded_base) has moved on since these units were put on it. just unit-sync moves them onto it."
+        fi
+    else
+        behind="$(git rev-list --count "HEAD..origin/$(trunk)" 2>/dev/null || echo 0)"
 
-    if [ "${behind}" -gt 0 ]; then
-        echo "  ⚠ origin/$(trunk) has ${behind} commit(s) this branch does not. just unit-sync brings it level."
+        if [ "${behind}" -gt 0 ]; then
+            echo "  ⚠ origin/$(trunk) has ${behind} commit(s) this branch does not. just unit-sync brings it level."
+        fi
     fi
 
     # Before the first push there is no copy on GitHub to differ from. After
@@ -529,12 +690,50 @@ command_files() {
 
 command_sync() {
     local trunk_name
+    local base
+    local old_base
+    local status=0
 
     require_no_operation
     require_unit_branch
     require_clean
 
     trunk_name="$(trunk)"
+    base="$(recorded_base)"
+
+    if [ -n "${base}" ]; then
+        base_merged "${base}" || status=$?
+
+        case "${status}" in
+            0)
+                # The base's work is on the trunk now, under whatever commits
+                # it merged as, so only this branch's own units move.
+                old_base="$(base_commit)"
+                fetch_trunk
+                move_units "${old_base}" "origin/${trunk_name}" "trunk" \
+                    "${base} has merged, so the units moved onto origin/${trunk_name}."
+                return 0
+                ;;
+            2)
+                fail "Could not ask GitHub whether ${base} has merged, so the units were not moved." \
+                    "Try again once GitHub answers."
+                ;;
+        esac
+
+        if ! git fetch --quiet origin "${base}" 2>/dev/null; then
+            fail "GitHub has no branch ${base} any more, and its pull request has not merged." \
+                "Check what happened to it before moving these units."
+        fi
+
+        if [ "$(base_commit)" = "$(git rev-parse "origin/${base}")" ]; then
+            return 0
+        fi
+
+        move_units "$(base_commit)" "origin/${base}" "$(git rev-parse "origin/${base}")" \
+            "Moved onto origin/${base}."
+        return 0
+    fi
+
     fetch_trunk
 
     if [ "$(base_commit)" = "$(git rev-parse "origin/${trunk_name}")" ]; then
@@ -548,13 +747,57 @@ command_sync() {
     echo "  Moved onto origin/${trunk_name}."
 }
 
+# Replay the units above old_base onto new_base, then record what they now
+# sit on: a base commit, or "trunk" to forget the base. A conflict leaves
+# the record in a marker, for unit-continue to finish.
+move_units() {
+    local old_base="$1"
+    local new_base="$2"
+    local record="$3"
+    local done_message="$4"
+
+    echo "${record}" > "$(git_dir)/${SYNC_MARKER}"
+
+    if ! replay --onto "${new_base}" "${old_base}"; then
+        report_conflict "sync onto ${new_base}"
+    fi
+
+    finish_sync
+    echo "  ${done_message}"
+}
+
+# Record the base a finished sync left the units on.
+finish_sync() {
+    local marker
+    local record
+    local branch
+
+    marker="$(git_dir)/${SYNC_MARKER}"
+
+    if [ ! -f "${marker}" ]; then
+        return 0
+    fi
+
+    record="$(cat "${marker}")"
+    branch="$(current_branch)"
+
+    if [ "${record}" = "trunk" ]; then
+        forget_base "${branch}"
+    else
+        git config "branch.${branch}.unitBaseCommit" "${record}"
+    fi
+
+    rm -f "${marker}"
+}
+
 command_submit() {
     local branch
-    local trunk_name
     local number
     local subject
     local refusal
     local closed
+    local base_name
+    local current_base
 
     require_no_operation
     require_unit_branch
@@ -562,13 +805,13 @@ command_submit() {
     require_not_spent
 
     branch="$(current_branch)"
-    trunk_name="$(trunk)"
 
     if [ "$(unit_count)" -eq 0 ]; then
         fail "This branch has no units yet, so there is nothing to push."
     fi
 
     command_sync
+    base_name="$(base_branch)"
 
     # A rebase or an amend rewrites commits already pushed, so the push is
     # forced, but only with a lease: it refuses when the branch on GitHub is
@@ -610,10 +853,21 @@ command_submit() {
 
     if [ -z "${number}" ]; then
         subject="$(git log -1 --format=%s "$(units | head -1)")"
-        gh pr create --draft --base "${trunk_name}" --head "${branch}" \
+        gh pr create --draft --base "${base_name}" --head "${branch}" \
             --title "${subject}" --body "<!-- crp:pr-summary -->" >/dev/null
         number="$(gh pr list --head "${branch}" --state open --json number \
             --jq '.[0].number // empty')"
+    else
+        # A pull request opened on a base that has since merged, or before
+        # a base was recorded, still names the old one. GitHub retargets
+        # some itself; this catches the rest.
+        current_base="$(gh pr list --head "${branch}" --state open --json baseRefName \
+            --jq '.[0].baseRefName // empty')"
+
+        if [ -n "${current_base}" ] && [ "${current_base}" != "${base_name}" ]; then
+            gh pr edit "${number}" --base "${base_name}" >/dev/null
+            echo "  Pull request #${number} now targets ${base_name}."
+        fi
     fi
 
     echo "  Pushed ${branch}, $(unit_count) unit(s)."
