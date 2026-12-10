@@ -210,6 +210,63 @@ gh-stack's `<sub>Stack created with…</sub>` footer, or carries the
 `<!-- crp:pr-summary -->` marker meaning it was generated here before.
 Anything else is someone's writing: show it, and ask before replacing it.
 
+**A body carrying `<!-- crp:pr-condensed -->` is never replaced.** It is
+the reviewers' summary `/pr-condense` wrote, and the description the skill
+would otherwise write is in comments now: follow "After /pr-condense"
+below instead.
+
+## After /pr-condense
+
+`/pr-condense` replaces the description with a short summary for the
+reviewers, and moves the description the landing skills write, the
+**author's notes**, into comments marked `<!-- crp:author-notes k/n -->`.
+When the body carries `<!-- crp:pr-condensed -->`, every change the skill
+would make to the description goes into the notes instead, and the
+summary changes in three small ways only.
+
+1. **Load the notes** into a folder of their own in the scratchpad:
+
+   ```bash
+   just pr-notes load <number> <folder>/notes.md
+   ```
+
+   It exits 3 when there are none. Stop and report that: the summary
+   says they exist, so something removed them.
+
+2. **Change the notes exactly as the skill says to change the body**:
+   add or rewrite the units' sections, rewrite the opening, pin the plan
+   link, keep, retake or remove screenshots and number them again, and
+   note CI fixes under a unit's `### Decisions to check`. A new
+   screenshot goes in as a local path, `![The form](./form.png)`, with
+   the image saved beside `notes.md`. `pr-notes save` attaches it.
+
+3. **Save the notes**:
+
+   ```bash
+   just pr-notes save <number> <folder>/notes.md
+   ```
+
+   It edits each part in place, re-posts only a part with a new image,
+   and prints the address of part 1. A part that holds no new image is
+   edited without notifying anyone. If the save fails, stop and report
+   it: the notes on GitHub are as they were before the run.
+
+4. **Change only three things in the summary**, then post it in one
+   `gh pr edit --body-file`:
+
+   - **the plan link**, pinned to the new head commit;
+   - **the link to the author's notes**, to the address the save printed,
+     since a re-posted part 1 has a new one;
+   - **one line**, just above `<!-- crp:pr-condensed -->`, naming the
+     units the summary no longer covers:
+     `**Changed since this summary:** units 11 and 24.` Add the units
+     this run touched to any already listed, in order. Leave every
+     other word of the summary alone.
+
+The summary is the author's to refresh, by running `/pr-condense`
+again. Do not suggest it in the reply: a run that worked still replies
+`Done.`.
+
 ## Write the title and the body
 
 **The title takes the form the mode's file sets out.**

@@ -181,6 +181,17 @@ read first, with what is particular to stacks in
 in `claude/skills/branch-landing.md`. They are plain files, not skills, so
 they are not linked.
 
+`/pr-condense` rewrites a pull request's description for its reviewers,
+once the author has read the detailed one the landing skills write. The
+summary is one or two A4 pages, organised by topic: why, what it does now,
+what changed, the decisions already taken, safety, how to test it, and
+what is left for later. The detailed description moves into comments on
+the pull request, the author's notes, through `just pr-notes`, which
+splits them between units to fit GitHub's limit on a comment. Later
+landing runs update the notes there, and add a "Changed since this
+summary" line to the description, until `/pr-condense` is run again. The
+script and its tests are in `scripts/pr/`; `just pr-test` runs them.
+
 `/mhs` commits and pushes this repository to `main` in the background, from
 any session, after reading the diff for secrets and home details.
 

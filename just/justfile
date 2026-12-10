@@ -21,6 +21,7 @@ house := home_directory() / "github" / "mark-house-style"
 # too, with `import?`, and run them without `-g`: just rfb, just rdp,
 # just cc.
 import '~/github/mark-house-style/just/banners.just'
+import '~/github/mark-house-style/just/pr.just'
 import '~/github/mark-house-style/just/remote-desktop.just'
 import '~/github/mark-house-style/just/render.just'
 import '~/github/mark-house-style/just/session.just'
