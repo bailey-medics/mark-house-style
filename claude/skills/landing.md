@@ -212,51 +212,54 @@ Anything else is someone's writing: show it, and ask before replacing it.
 
 **A body carrying `<!-- crp:pr-condensed -->` is never replaced.** It is
 the reviewers' summary `/pr-condense` wrote, and the description the skill
-would otherwise write is in comments now: follow "After /pr-condense"
+would otherwise write is now in a local file: follow "After /pr-condense"
 below instead.
 
 ## After /pr-condense
 
 `/pr-condense` replaces the description with a short summary for the
 reviewers, and moves the description the landing skills write, the
-**author's notes**, into comments marked `<!-- crp:author-notes k/n -->`.
-When the body carries `<!-- crp:pr-condensed -->`, every change the skill
-would make to the description goes into the notes instead, and the
-summary changes in three small ways only.
+**author's notes**, into a git-ignored file in the main checkout. They
+are private to the author: nothing in them is posted to GitHub. When the
+body carries `<!-- crp:pr-condensed -->`, every change the skill would
+make to the description goes into the notes instead, and the summary
+changes in two small ways only.
 
-1. **Load the notes** into a folder of their own in the scratchpad:
+1. **Find the notes.** Every worktree shares one main checkout, so the
+   notes are found from any of them:
 
    ```bash
-   just pr-notes load <number> <folder>/notes.md
+   main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+   notes="${main}/local/author-pr-descriptions/<number>.md"
+   git -C "${main}" check-ignore -q "${notes}" && test -f "${notes}"
    ```
 
-   It exits 3 when there are none. Stop and report that: the summary
-   says they exist, so something removed them.
+   **If the check fails, stop and report which part failed.** A path
+   that is not git-ignored could be committed and published. A missing
+   file means the pull request was condensed on another machine, or the
+   file was removed: never write the notes again from memory.
 
 2. **Change the notes exactly as the skill says to change the body**:
    add or rewrite the units' sections, rewrite the opening, pin the plan
    link, keep, retake or remove screenshots and number them again, and
-   note CI fixes under a unit's `### Decisions to check`. A new
-   screenshot goes in as a local path, `![The form](./form.png)`, with
-   the image saved beside `notes.md`. `pr-notes save` attaches it.
+   note CI fixes under a unit's `### Decisions to check`. Edit the file
+   in place.
 
-3. **Save the notes**:
+   **A new screenshot is never uploaded.** Copy it into the folder beside
+   the notes, and reference it there:
 
    ```bash
-   just pr-notes save <number> <folder>/notes.md
+   mkdir -p "${main}/local/author-pr-descriptions/<number>"
+   cp <scratchpad>/form.png "${main}/local/author-pr-descriptions/<number>/"
    ```
 
-   It edits each part in place, re-posts only a part with a new image,
-   and prints the address of part 1. A part that holds no new image is
-   edited without notifying anyone. If the save fails, stop and report
-   it: the notes on GitHub are as they were before the run.
+   `![The form](./<number>/form.png)`. A screenshot the notes already
+   hold keeps its link, uploaded or local.
 
-4. **Change only three things in the summary**, then post it in one
-   `gh pr edit --body-file`:
+3. **Change only two things in the summary**, then post it in one
+   `gh pr edit --body-file`, with no `--attach`:
 
    - **the plan link**, pinned to the new head commit;
-   - **the link to the author's notes**, to the address the save printed,
-     since a re-posted part 1 has a new one;
    - **one line**, just above `<!-- crp:pr-condensed -->`, naming the
      units the summary no longer covers:
      `**Changed since this summary:** units 11 and 24.` Add the units

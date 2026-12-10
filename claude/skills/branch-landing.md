@@ -207,8 +207,8 @@ read back as a sentence. `feature/supplier-upload-read-and-review` becomes
 
 **After `/pr-condense`, the description is the reviewers' summary**,
 marked `<!-- crp:pr-condensed -->`, and this shape lives in the author's
-notes, in comments, instead. "After /pr-condense" in `landing.md` says
-how a run changes them.
+notes instead, a git-ignored file in the main checkout. "After
+/pr-condense" in `landing.md` says how a run finds and changes them.
 
 **One description covers the whole branch: an opening for the reviewers,
 then one collapsed section per unit.** This shape replaces the one

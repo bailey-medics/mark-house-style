@@ -1,8 +1,8 @@
 ---
 name: pr-condense
-description: "Rewrite a pull request's description for its reviewers: a short summary of why, what and how to test, in one or two A4 pages, with the author's detailed notes kept in comments on the pull request"
+description: "Rewrite a pull request's description for its reviewers: a short summary of why, what and how to test, in one or two A4 pages, with the author's detailed notes kept in a git-ignored local file"
 argument-hint: "[pull request number] [ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh pr comment:*), Bash(gh issue view:*), Bash(just pr-notes:*), Bash(just -g pr-notes:*), Bash(STACK_REPO=* just pr-notes:*), Bash(STACK_REPO=* just -g pr-notes:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(wc:*), Bash(diff:*)
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh issue view:*), Bash(git check-ignore:*), Bash(mkdir:*), Bash(mv:*), Bash(test:*), Bash(date:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(wc:*), Bash(diff:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git commit:*), Bash(git push:*), Bash(git rebase:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(gh pr create:*), Bash(just unit-*), Bash(just -g unit-*), Bash(just stack-*), Bash(just -g stack-*), Bash(just stu:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
@@ -21,10 +21,12 @@ short summary, organised by topic, that lets them understand why the work
 exists, what it does, and how to check it, so they can sign it off with
 confidence.
 
-**Nothing is lost.** The author's description moves into comments on the
-pull request, the **author's notes**, marked `<!-- crp:author-notes k/n -->`,
-and the summary links to them. The landing skills keep them up to date
-there afterwards, as "After /pr-condense" in `landing.md` sets out.
+**Nothing is lost.** The author's description moves to a git-ignored file
+in the main checkout, the **author's notes**, at
+`local/author-pr-descriptions/<number>.md`. It stays private to the
+author: the reviewers get the summary and the commit messages. The landing
+skills keep the notes up to date there afterwards, as "After
+/pr-condense" in `landing.md` sets out.
 
 **Read the shared rules first**, for how a description is written:
 
@@ -42,9 +44,8 @@ wins.
 
 Running `/pr-condense` is the request to:
 
-- **save the description as the author's notes**, by posting, editing and
-  deleting its own `<!-- crp:author-notes -->` comments with
-  `just pr-notes`;
+- **save the description as the author's notes**, in the git-ignored
+  file `local/author-pr-descriptions/<number>.md` in the main checkout;
 - **replace the description** with the reviewer's summary;
 - **take the pull request out of draft**, only when `ready` was given.
 
@@ -80,29 +81,39 @@ Any other token is an error: stop and ask what was meant.
    is someone's own writing: show it, and ask before replacing it.
 
 3. **Make sure the author's notes are saved before the description is
-   touched.** Write everything to a folder of its own in the scratchpad.
+   touched.** Every worktree shares one main checkout, so the notes live
+   there, where any of them finds them:
+
+   ```bash
+   main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+   notes="${main}/local/author-pr-descriptions/<number>.md"
+   git -C "${main}" check-ignore -q "${notes}"
+   ```
+
+   **If `check-ignore` fails, stop**, and say the path is not git-ignored:
+   notes written there could be committed and published. Write any other
+   working file to a folder of its own in the scratchpad.
 
    - **Not yet condensed** (`crp:pr-summary`): the description is the
-     author's notes. Save it, then load it back and compare, so the
-     description is never replaced while the notes are not safely on
-     GitHub:
+     author's notes. If a file is already at that path, from an earlier
+     run, keep it under a dated name rather than overwrite it. Then save
+     the description, and read it back against a fresh copy, so the
+     description is never replaced while the notes are not safely saved:
 
      ```bash
-     gh pr view <number> --json body -q .body > <folder>/notes.md
-     just pr-notes save <number> <folder>/notes.md
-     just pr-notes load <number> <folder>/check.md
-     diff -B <folder>/notes.md <folder>/check.md
+     mkdir -p "${main}/local/author-pr-descriptions"
+     test -f "${notes}" && mv "${notes}" "${notes%.md}.$(date +%Y-%m-%d-%H%M%S).md"
+     gh pr view <number> --json body -q .body > "${notes}"
+     gh pr view <number> --json body -q .body > <folder>/check.md
+     diff "${notes}" <folder>/check.md
      ```
 
-     The save prints the address of part 1. `-B` lets through only blank
-     lines, which joining the parts may tidy between units. If the save
-     fails, or the diff shows anything, stop and report it: the
-     description is still the author's, untouched.
-   - **Already condensed** (`crp:pr-condensed`): the notes are in the
-     comments. Load them with `just pr-notes load <number> <folder>/notes.md`,
-     and get the address with `just pr-notes url <number>`. If there are
-     none, stop and report it: the summary would have nothing to be
-     written from.
+     If any step fails, or the diff shows anything, stop and report it:
+     the description is still the author's, untouched.
+   - **Already condensed** (`crp:pr-condensed`): read the notes from that
+     file. If there is none, stop and report it: the pull request was
+     condensed on another machine, or the file was removed, and the
+     summary would have nothing to be written from.
 
 4. **Read what the summary is written from.**
 
@@ -125,11 +136,11 @@ Any other token is an error: stop and ask what was meant.
    reviewer who did not build the work, reading it once before testing
    it. They need to know why it exists, what it does now, what has been
    decided already, and how to check it. They do not need the story of
-   each unit: the author's notes and the Commits tab hold that.
+   each unit: the commits hold that.
 
    **Length: one or two A4 pages**, about 600 to 900 words, the test
    script included. Count with `wc -w`, leaving out image links. Cut
-   detail rather than go over: the notes are one link away.
+   detail rather than go over: the commits carry the rest.
 
    **Organise it by topic, never by unit.** No unit numbers, except in
    the line a later landing run adds. In this order, leaving out a section
@@ -140,8 +151,8 @@ Any other token is an error: stop and ask what was meant.
      reviewer most needs to know before merging. A reader who stops here
      should still be able to decide whether to read on. Then the plan
      link, when there is one, pinned to the head commit as `landing.md`
-     sets out, and then one line linking the notes:
-     `The author's notes, unit by unit: [part 1](<address of part 1>).`
+     sets out. Never link the author's notes: they are a local file, and
+     private.
    - **`## Why`**: the problem, and the issues it closes, linked, in two or
      three sentences.
    - **`## What it does now`**: the result, as a person using the product
@@ -168,7 +179,9 @@ Any other token is an error: stop and ask what was meant.
      expect here, each linked to its issue, such as further testing.
    - **`## Screenshots`**: three or four that best show the work, reusing
      the uploaded links from the notes, each with a one-line description
-     above it. Pages only, light mode, as the notes already chose.
+     above it. A screenshot the notes hold only as a local file, under
+     `./<number>/`, is never uploaded from here: choose an uploaded one.
+     Pages only, light mode, as the notes already chose.
 
    Then `<!-- crp:pr-condensed -->` on its own line, with nothing after
    it.
@@ -196,6 +209,6 @@ Any other token is an error: stop and ask what was meant.
 ## When it is done
 
 Reply with the pull request's link, the summary's word count, and the
-address of the author's notes, then a `## TL;DR`. This is not a landing
+full path of the author's notes, then a `## TL;DR`. This is not a landing
 run, so the reply is not `Done.`. If anything failed, say what, and what
 state the description and the notes are in.
