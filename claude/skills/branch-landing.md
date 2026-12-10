@@ -1,12 +1,14 @@
 # Landing work as one pull request
 
-`/crpd` and `/arpd` read this file when
+`/crpd`, `/arpd` and `/srpd` read this file when
 `~/github/mark-house-style/scripts/landing-mode.sh` prints `branch` for the
 repository, after the shared rules in `landing.md`, beside it. A piece of
 work is one `feature/<topic>` branch and one pull request, and each unit of
 it is one commit on that branch. `/crpd` adds a unit, opening the pull
 request with the first one. `/arpd` folds work into a unit already there.
-The reviewers then test and merge the whole piece of work once, while each
+`/srpd` sorts work into the units that wrote its lines, and adds a unit
+only when the person chooses "A new unit at the end" in its dialog. The
+reviewers then test and merge the whole piece of work once, while each
 unit stays visible as its own commit and its own section of the
 description.
 
@@ -25,6 +27,10 @@ imports the global one, run them as written; anywhere else, run them as
   argument, `just unit-new <topic> "<message>" <base>`, it cuts from
   `origin/<base>` instead: see "Building on another piece of work".
 - **`just unit-add "<message>"`** commits everything as the next unit.
+- **`just unit-sort [--place <path>=<n|new>] [--rest <n|new>]`** maps each
+  uncommitted change to the unit that wrote its lines, or to the unit a
+  placement names, for `/srpd`. `write <n>`, `check`, `restore` and
+  `finish` carry the sort through.
 - **`just unit-amend <n> ["<message>"]`** folds everything into unit `n`,
   counted from 1 at the oldest, and replays the units above it. With a
   message, it rewords unit `n` too.

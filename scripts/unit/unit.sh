@@ -68,9 +68,9 @@ readonly AMEND_MARKER="unit-amend-in-progress"
 # branch never claims a base its units are not yet on.
 readonly SYNC_MARKER="unit-sync-in-progress"
 
-# A sort keeps the work it set out with as a commit under this ref, made by
-# `git stash create`, so it never touches the stash list other worktrees
-# share. Its plan sits in git's own folder beside it.
+# A sort keeps the work it set out with as a commit under this ref, new
+# files included, made from a private index so it never touches the stash
+# list other worktrees share. Its plan sits in git's own folder beside it.
 readonly SORT_REF="refs/unit-sort/saved"
 readonly SORT_PLAN="unit-sort.json"
 readonly SORT_SCRIPT="${HERE}/unit_sort.py"
@@ -893,9 +893,27 @@ sort_underway() {
     git rev-parse --verify --quiet "${SORT_REF}" >/dev/null
 }
 
-# Map each uncommitted change to the unit that wrote the lines it touches.
+# Save every uncommitted change, untracked files included, as a commit on
+# top of the tip, without touching the index or the working tree. Prints
+# the commit.
+save_work() {
+    local index
+    local tree
+
+    index="$(git_dir)/unit-sort-index"
+    cp "$(git rev-parse --git-path index)" "${index}"
+    GIT_INDEX_FILE="${index}" git add -A
+    tree="$(GIT_INDEX_FILE="${index}" git write-tree)"
+    rm -f "${index}"
+
+    git commit-tree "${tree}" -p HEAD -m "unit-sort: the work being sorted"
+}
+
+# Map each uncommitted change to the unit that wrote the lines it touches,
+# or to the unit a placement names: --place <path>=<n|new>, --rest <n|new>.
 # The work is saved, and the plan written, only when every change has a
-# home; new work or an unsure change leaves nothing behind.
+# home; new work or an unsure change with no placement leaves nothing
+# behind.
 sort_plan() {
     local plan
     local saved
@@ -914,13 +932,11 @@ sort_plan() {
         fail "There is nothing uncommitted to sort."
     fi
 
-    # Untracked files are not in it; the plan counts each as new work.
-    saved="$(git stash create)"
-    [ -n "${saved}" ] || saved="-"
+    saved="$(save_work)"
 
     rm -f "${plan}"
     # shellcheck disable=SC2046 # one argument per unit hash
-    output="$(python3 "${SORT_SCRIPT}" plan "${plan}" "${saved}" $(units))" || exit 1
+    output="$(python3 "${SORT_SCRIPT}" plan "${plan}" "${saved}" "$@" $(units))" || exit 1
     echo "${output}"
 
     if [ -f "${plan}" ]; then
@@ -961,8 +977,16 @@ command_sort() {
     require_unit_branch
     require_no_operation
 
+    # Placements alone mean the plan step: just unit-sort --rest 3
     case "${step}" in
-        plan) sort_plan ;;
+        --place | --rest)
+            sort_plan "${step}" "$@"
+            return
+            ;;
+    esac
+
+    case "${step}" in
+        plan) sort_plan "$@" ;;
         write)
             [ "$#" -eq 1 ] || fail "Name the unit to write: just unit-sort write <n>"
             python3 "${SORT_SCRIPT}" write "${plan}" "$1"
@@ -970,7 +994,8 @@ command_sort() {
         check) python3 "${SORT_SCRIPT}" check "${plan}" ;;
         restore) python3 "${SORT_SCRIPT}" restore "${plan}" ;;
         finish) sort_finish ;;
-        *) fail "unit-sort takes plan, write <n>, check, restore or finish, not \"${step}\"." ;;
+        *) fail "unit-sort takes plan, write <n>, check, restore or finish, not \"${step}\"." \
+            "Placements go with plan: just unit-sort --place <path>=<n|new> --rest <n|new>" ;;
     esac
 }
 

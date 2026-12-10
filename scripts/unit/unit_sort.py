@@ -7,14 +7,23 @@ A change belongs to the unit that last wrote the lines it touches, as
 `git blame` says at the branch's tip. A change to lines the branch did not
 write, a new file, or a change whose lines several units wrote, has no one
 home: it is shown as new work or as unsure, and the sort stops there, so a
-person decides. Nothing is ever made into a new unit here.
+person decides.
+
+The person's decision comes back as placements. `--place <path>=<n>` puts
+that file's new and unsure changes in unit n, and `--rest <n>` puts every
+other one there. A change that already has a unit keeps it. The target
+`new` is a new unit after the last, which only the person can choose:
+`/srpd` adds it with `unit-add` once every other unit is folded. A
+placement below a unit that wrote some of the change's lines is refused,
+because folding it there would conflict when that unit is replayed.
 
 Steps, each run by `unit.sh sort <step>`:
 
-    plan <plan file> <saved commit or -> <unit hash>...
+    plan <plan file> <saved commit> [--place <path>=<n|new>]... [--rest <n|new>] <unit hash>...
         Map every change to a unit and print the table. Write the plan
-        only when every change has a home, and print `result=ready`;
-        otherwise print `result=stop` and write nothing.
+        only when every change has a home, and print `result=ready`,
+        after `new_unit=<n>` when a placement made one; otherwise print
+        `result=stop` and write nothing.
     write <plan file> <n>
         Write into the working tree each changed file as the tip should
         hold it once unit n has its share: the starting tip with the
@@ -38,8 +47,9 @@ import os
 import re
 import subprocess
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from collections.abc import Callable
 from typing import Literal
 
 #: Where a change belongs: a unit's number, new work, or no one home.
@@ -59,6 +69,13 @@ class Hunk:
     new_count: int
     owner: Owner
     reason: str
+    #: The units that wrote any of the lines it touches.
+    touched: list[int] = field(default_factory=list)
+
+    @property
+    def whole_file(self) -> bool:
+        """A change to the whole file, such as a new file, rather than to some of its lines."""
+        return (self.old_start, self.old_count, self.new_start, self.new_count) == (0, 0, 0, 0)
 
 
 class Stop(Exception):
@@ -150,22 +167,21 @@ def apply(old: list[bytes], new: list[bytes], hunks: list[Hunk]) -> list[bytes]:
     return result
 
 
-def owner_of(commits: list[str], units: dict[str, int]) -> tuple[Owner, str]:
-    """Where lines belong, from the commits that wrote them."""
+def owner_of(commits: list[str], units: dict[str, int]) -> tuple[Owner, str, list[int]]:
+    """Where lines belong, from the commits that wrote them, and the units among those."""
     owners = {units.get(commit) for commit in commits}
+    touched = sorted(owner for owner in owners if owner is not None)
 
     if owners == {None}:
-        return "new", "lines written before this branch"
+        return "new", "lines written before this branch", touched
     if None in owners:
-        return "unsure", "lines from this branch and from before it"
+        return "unsure", "lines from this branch and from before it", touched
     if len(owners) > 1:
-        numbers = sorted(owner for owner in owners if owner is not None)
-        return "unsure", "lines from units " + " and ".join(str(number) for number in numbers)
+        return "unsure", "lines from units " + " and ".join(str(number) for number in touched), touched
 
-    (number,) = owners
-    assert number is not None
+    (number,) = touched
 
-    return number, f"lines unit {number} wrote"
+    return number, f"lines unit {number} wrote", touched
 
 
 def nearest_written(old: list[bytes], line: int, step: int) -> int | None:
@@ -178,7 +194,9 @@ def nearest_written(old: list[bytes], line: int, step: int) -> int | None:
     return None
 
 
-def classify(start: str, path: str, old: list[bytes], ranges: tuple[int, int, int, int], units: dict[str, int]) -> tuple[Owner, str]:
+def classify(
+    start: str, path: str, old: list[bytes], ranges: tuple[int, int, int, int], units: dict[str, int]
+) -> tuple[Owner, str, list[int]]:
     """Where one change belongs."""
     old_start, old_count, _, _ = ranges
 
@@ -200,22 +218,17 @@ def classify(start: str, path: str, old: list[bytes], ranges: tuple[int, int, in
         for commit in blame(start, path, line, line)
     ]
     if not commits:
-        return "unsure", "added where no line says whose it is"
+        return "unsure", "added where no line says whose it is", []
 
-    owner, reason = owner_of(commits, units)
+    owner, reason, touched = owner_of(commits, units)
 
-    return owner, reason.replace("lines", "added between lines", 1)
-
-
-def untracked() -> list[str]:
-    """Files git does not track yet and does not ignore."""
-    listed = git("ls-files", "--others", "--exclude-standard", "-z").split(b"\0")
-
-    return [path.decode() for path in listed if path]
+    return owner, reason.replace("lines", "added between lines", 1), touched
 
 
 def describe(hunk: Hunk) -> str:
     """Where a change sits, such as `lines 4-9`, by the starting tip's numbering."""
+    if hunk.whole_file:
+        return "the whole file"
     if hunk.old_count == 0:
         return f"after line {hunk.old_start}"
     if hunk.old_count == 1:
@@ -224,39 +237,82 @@ def describe(hunk: Hunk) -> str:
     return f"lines {hunk.old_start}-{hunk.old_start + hunk.old_count - 1}"
 
 
-def plan(plan_file: Path, saved: str, unit_hashes: list[str]) -> int:
+def target_of(text: str, last: int) -> int:
+    """A placement's unit: a unit's number, or `new` for the unit after the last."""
+    if text == "new":
+        return last + 1
+    if text.isdigit() and 1 <= int(text) <= last:
+        return int(text)
+
+    raise Stop(f'"{text}" is not a unit here. Name one from 1 to {last}, or new.')
+
+
+def place(hunks: list[Hunk], places: dict[str, str], rest: str | None, last: int) -> None:
+    """Give each new or unsure change the unit the person chose for it, refusing a conflicting one."""
+    homeless = {hunk.path for hunk in hunks if not isinstance(hunk.owner, int)}
+    for path in places:
+        if path not in homeless:
+            raise Stop(f"{path} has no new or unsure change to place.")
+
+    for hunk in hunks:
+        if isinstance(hunk.owner, int):
+            continue
+
+        chosen = places.get(hunk.path, rest)
+        if chosen is None:
+            continue
+
+        unit = target_of(chosen, last)
+        if hunk.touched and max(hunk.touched) > unit:
+            raise Stop(
+                f"{hunk.path}, {describe(hunk)}, cannot go in unit {unit}: "
+                f"unit {max(hunk.touched)} wrote some of its lines, so the fold would "
+                f"conflict when unit {max(hunk.touched)} is replayed. "
+                f"Place it in unit {max(hunk.touched)} or later, or in new."
+            )
+
+        where = "a new unit" if unit > last else f"unit {unit}"
+        hunk.reason = f"placed in {where}: {hunk.reason}"
+        hunk.owner = unit
+
+
+def plan(
+    plan_file: Path,
+    saved: str,
+    unit_hashes: list[str],
+    places: dict[str, str] | None = None,
+    rest: str | None = None,
+) -> int:
     """Map every change to a unit, print the table, and write the plan when all have a home."""
     start = git("rev-parse", "HEAD").decode().strip()
     units = {commit: number for number, commit in enumerate(unit_hashes, start=1)}
+    last = len(unit_hashes)
     hunks: list[Hunk] = []
 
-    for path in untracked():
-        hunks.append(Hunk(path, 0, 0, 0, 0, "new", "a new file"))
+    for status, path in changed_files(start, saved):
+        old = content(start, path)
+        new = content(saved, path) or []
+        ranges = hunk_ranges(start, saved, path)
 
-    if saved != "-":
-        for status, path in changed_files(start, saved):
-            old = content(start, path)
-            new = content(saved, path) or []
-            ranges = hunk_ranges(start, saved, path)
+        if status.startswith("A") or old is None:
+            hunks.append(Hunk(path, 0, 0, 0, 0, "new", "a new file"))
+            continue
+        if status.startswith("T") or ranges is None:
+            hunks.append(Hunk(path, 0, 0, 0, 0, "unsure", "not a change git can show as lines"))
+            continue
 
-            if status.startswith("A") or old is None:
-                hunks.append(Hunk(path, 0, 0, 0, 0, "new", "a new file"))
-                continue
-            if status.startswith("T") or ranges is None:
-                hunks.append(Hunk(path, 0, 0, 0, 0, "unsure", "not a change git can show as lines"))
-                continue
+        these = [Hunk(path, *each, *classify(start, path, old, each, units)) for each in ranges]
+        if apply(old, new, these) != new:
+            touched = sorted({unit for hunk in these for unit in hunk.touched})
+            hunks.append(Hunk(path, 0, 0, 0, 0, "unsure", "its changes do not add back up", touched))
+            continue
 
-            these = [
-                Hunk(path, *each, *classify(start, path, old, each, units)) for each in ranges
-            ]
-            if apply(old, new, these) != new:
-                hunks.append(Hunk(path, 0, 0, 0, 0, "unsure", "its changes do not add back up"))
-                continue
-
-            hunks += these
+        hunks += these
 
     if not hunks:
         raise Stop("There is nothing uncommitted to sort.")
+
+    place(hunks, places or {}, rest, last)
 
     width = max(len(hunk.path) for hunk in hunks)
     print(f"Sorted {len(hunks)} change(s) in {len({hunk.path for hunk in hunks})} file(s):")
@@ -268,18 +324,22 @@ def plan(plan_file: Path, saved: str, unit_hashes: list[str]) -> int:
         print("result=stop")
         return 0
 
+    new_unit = last + 1 if any(hunk.owner == last + 1 for hunk in hunks) else None
     plan_file.write_text(
         json.dumps(
             {
                 "start": start,
                 "saved": saved,
                 "units": sorted({hunk.owner for hunk in hunks if isinstance(hunk.owner, int)}),
+                "new_unit": new_unit,
                 "written": [],
                 "hunks": [asdict(hunk) for hunk in hunks],
             },
             indent=2,
         )
     )
+    if new_unit is not None:
+        print(f"new_unit={new_unit}")
     print("result=ready")
 
     return 0
@@ -297,6 +357,24 @@ def hunks_of(recorded: dict) -> list[Hunk]:
     return [Hunk(**each) for each in recorded["hunks"]]
 
 
+def state(
+    start: str, saved: str, path: str, mine: list[Hunk], included: Callable[[int], bool]
+) -> list[bytes] | None:
+    """A file with only the included units' changes made, or None when it should not exist."""
+    old = content(start, path)
+    new = content(saved, path)
+    chosen = [hunk for hunk in mine if isinstance(hunk.owner, int) and included(hunk.owner)]
+
+    if any(hunk.whole_file for hunk in mine):
+        return new if chosen else old
+    if old is None:
+        return None
+    if new is None and len(chosen) == len(mine):
+        return None
+
+    return apply(old, new or [], chosen)
+
+
 def write(plan_file: Path, unit: int) -> int:
     """Write each changed file as the tip should hold it once unit n has its share."""
     recorded = read_plan(plan_file)
@@ -311,21 +389,17 @@ def write(plan_file: Path, unit: int) -> int:
         raise Stop(f"Unit {unit} comes before unit {written[-1]}, which is already written. Units go lowest first.")
 
     for path in sorted({hunk.path for hunk in hunks}):
-        old = content(start, path) or []
-        new = content(saved, path) or []
         mine = [hunk for hunk in hunks if hunk.path == path]
-        before = apply(old, new, [hunk for hunk in mine if isinstance(hunk.owner, int) and hunk.owner < unit])
-        after = apply(old, new, [hunk for hunk in mine if isinstance(hunk.owner, int) and hunk.owner <= unit])
-        tip = content("HEAD", path)
+        before = state(start, saved, path, mine, lambda owner: owner < unit)
+        after = state(start, saved, path, mine, lambda owner: owner <= unit)
 
-        if (tip or []) != before:
+        if content("HEAD", path) != before:
             raise Stop(
                 f"{path} at the tip is not what the units below {unit} should have left.",
             )
 
         target = Path(path)
-        finished = all(isinstance(hunk.owner, int) and hunk.owner <= unit for hunk in mine)
-        if finished and content(saved, path) is None:
+        if after is None:
             target.unlink(missing_ok=True)
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -333,7 +407,10 @@ def write(plan_file: Path, unit: int) -> int:
 
     recorded["written"] = [*written, unit]
     plan_file.write_text(json.dumps(recorded, indent=2))
-    print(f"Wrote unit {unit}'s share. Fold it in with: just unit-amend {unit}")
+    if unit == recorded.get("new_unit"):
+        print(f'Wrote the new unit {unit}\'s share. Add it with: just unit-add "<message>"')
+    else:
+        print(f"Wrote unit {unit}'s share. Fold it in with: just unit-amend {unit}")
 
     return 0
 
@@ -369,10 +446,39 @@ def restore(plan_file: Path) -> int:
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"".join(saved_lines))
+            if content("HEAD", hunk_path) is None:
+                # Marked as wanted, so `finish` can see the file is back.
+                git("add", "--intent-to-add", "--", hunk_path)
 
     print("The work the sort set out with is back in the tree, uncommitted.")
 
     return 0
+
+
+def plan_command(plan_file: Path, saved: str, rest_of: list[str]) -> int:
+    """Read the placements out of the plan step's arguments, then plan."""
+    places: dict[str, str] = {}
+    rest: str | None = None
+    unit_hashes: list[str] = []
+    remaining = list(rest_of)
+
+    while remaining:
+        argument = remaining.pop(0)
+        if argument in ("--place", "--rest"):
+            if not remaining:
+                raise Stop(f"{argument} needs a value.")
+            value = remaining.pop(0)
+            if argument == "--rest":
+                rest = value
+                continue
+            path, equals, target = value.rpartition("=")
+            if not equals or not path or not target:
+                raise Stop(f'--place takes <path>=<unit or new>, not "{value}".')
+            places[path] = target
+        else:
+            unit_hashes.append(argument)
+
+    return plan(plan_file, saved, unit_hashes, places, rest)
 
 
 def main(arguments: list[str]) -> int:
@@ -385,7 +491,7 @@ def main(arguments: list[str]) -> int:
         # Paths in git's output are from the top of the checkout, so work from there.
         os.chdir(git("rev-parse", "--show-toplevel").decode().strip())
         if step == "plan" and len(arguments) >= 3:
-            return plan(plan_file, arguments[2], arguments[3:])
+            return plan_command(plan_file, arguments[2], arguments[3:])
         if step == "write" and len(arguments) == 3 and arguments[2].isdigit():
             return write(plan_file, int(arguments[2]))
         if step == "check" and len(arguments) == 2:

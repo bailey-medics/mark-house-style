@@ -141,6 +141,13 @@ TL;DR.
   commit messages or pull requests. Neither is on a UK keyboard, so a file
   that uses one ends up mixed. Use a comma, colon, full stop or brackets, or
   where a dash is genuinely wanted, a spaced hyphen ( - ).
+- **No comma before "and" joining two things that share a subject**, in
+  British style: "The scores are shown for comparison and are not carried
+  over", not "…for comparison, and are not…". Put a comma before "and"
+  only when what follows has a subject of its own ("Turva read 3 rows,
+  and it could not read 1"). A list takes none before its last item
+  either: "storage, reading and review". Where a sentence joins two long
+  halves, split it into two sentences instead.
 - **Sentence case** for UI titles, labels, buttons and headings: "Add new
   hazard", not "Add New Hazard". Product names, acronyms and proper nouns
   keep their casing.

@@ -115,7 +115,7 @@ unit-submit:
 
 
 alias unso := unit-sort
-# Sort uncommitted work into the units it belongs to, for /srpd: plan, write <n>, check, restore or finish
+# Sort uncommitted work into the units it belongs to, for /srpd: plan [--place <path>=<n|new>] [--rest <n|new>], write <n>, check, restore or finish
 [no-cd]
 [positional-arguments]
 unit-sort *args:

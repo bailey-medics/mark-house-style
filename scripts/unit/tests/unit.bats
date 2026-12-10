@@ -1093,3 +1093,141 @@ unit_file() {
     [[ "${output}" == *"neither all folded nor back in the tree"* ]]
     git rev-parse --verify --quiet refs/unit-sort/saved
 }
+
+# --- sort, with the person's placements -----------------------------------
+
+@test "sort places a change to lines from before the branch in the unit named" {
+    two_units_of_lines
+    echo "changed" > base.txt
+
+    run unit sort --place base.txt=1
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"unit 1    base.txt"*"placed in unit 1: lines written before this branch"* ]]
+    [[ "${output}" == *"result=ready"* ]]
+    [[ "${output}" != *"new_unit="* ]]
+
+    unit sort write 1
+    unit amend 1
+    run unit sort check
+
+    [ "${status}" -eq 0 ]
+    [ "$(unit_file 1 base.txt)" = "changed" ]
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+}
+
+@test "sort sends work placed in new to a unit after the last, added last" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    echo "fresh" > fresh.txt
+
+    run unit sort --rest new
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"unit 1    a.txt"* ]]
+    [[ "${output}" == *"unit 3    fresh.txt"*"placed in a new unit: a new file"* ]]
+    [[ "${output}" == *"new_unit=3"* ]]
+    [[ "${output}" == *"result=ready"* ]]
+
+    unit sort write 1
+    # The new unit's file waits outside the tree until its own share.
+    [ ! -e fresh.txt ]
+    unit amend 1
+    run unit sort write 3
+    [[ "${output}" == *"just unit-add"* ]]
+    [ "$(cat fresh.txt)" = "fresh" ]
+    unit add "Unit three"
+    run unit sort check
+
+    [ "${status}" -eq 0 ]
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two\nUnit three')" ]
+    [ "$(unit_file 3 fresh.txt)" = "fresh" ]
+    [ "$(unit_file 1 a.txt)" = "$(printf 'a1\nA2\na3')" ]
+    ! git cat-file -e "$(git rev-list --reverse origin/main..HEAD | sed -n 2p):fresh.txt"
+}
+
+@test "sort folds a new file placed in a unit only into that unit" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    echo "fresh" > fresh.txt
+
+    run unit sort --place fresh.txt=2
+    [[ "${output}" == *"result=ready"* ]]
+
+    unit sort write 1
+    [ ! -e fresh.txt ]
+    unit amend 1
+    unit sort write 2
+    unit amend 2
+    run unit sort check
+
+    [ "${status}" -eq 0 ]
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+    [ "$(unit_file 2 fresh.txt)" = "fresh" ]
+}
+
+@test "sort still stops, and makes no unit, while any change has no placement" {
+    two_units_of_lines
+    echo "changed" > base.txt
+    echo "fresh" > fresh.txt
+
+    run unit sort --place base.txt=1
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"new       fresh.txt"* ]]
+    [[ "${output}" == *"result=stop"* ]]
+    [[ "${output}" != *"new_unit="* ]]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
+}
+
+@test "sort refuses a placement below a unit that wrote some of the change's lines" {
+    printf 'a1\n' > a.txt
+    unit new topic "Unit one"
+    printf 'a1\na2\n' > a.txt
+    unit add "Unit two"
+    printf 'A1\nA2\n' > a.txt
+
+    run unit sort --rest 1
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"cannot go in unit 1: unit 2 wrote some of its lines"* ]]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+
+    run unit sort --rest 2
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"placed in unit 2: lines from units 1 and 2"* ]]
+    [[ "${output}" == *"result=ready"* ]]
+}
+
+@test "sort refuses a placement in a unit that does not exist, or for a file with nothing to place" {
+    two_units_of_lines
+    echo "changed" > base.txt
+
+    run unit sort --rest 9
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *'"9" is not a unit here'* ]]
+
+    run unit sort --place a.txt=1
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"a.txt has no new or unsure change to place"* ]]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+}
+
+@test "sort restore brings back a new file placed in a new unit, and finish clears it" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    echo "fresh" > fresh.txt
+    unit sort --rest new
+    unit sort write 1
+    unit amend 1
+
+    unit sort restore
+    [ "$(cat fresh.txt)" = "fresh" ]
+
+    run unit sort finish
+
+    [ "${status}" -eq 0 ]
+    ! git rev-parse --verify --quiet refs/unit-sort/saved
+}

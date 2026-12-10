@@ -1,9 +1,9 @@
 ---
 name: srpd
-description: "Sort, rebase, push and describe: fold each uncommitted change into the unit of a piece of work's one pull request that wrote the lines it touches, then push, describe and fix any red CI. Stops and asks when any change is new work"
+description: "Sort, rebase, push and describe: fold each uncommitted change into the unit of a piece of work's one pull request that wrote the lines it touches, then push, describe and fix any red CI. Asks where any new or unsure change goes, and adds a new unit only when the person chooses one"
 argument-hint: "[repo] [ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git check-ignore:*), Bash(mkdir:*), Bash(cp:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-sort:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-sort:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*)
-disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(just unit-add:*), Bash(just unit-new:*), Bash(just -g unit-add:*), Bash(just -g unit-new:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git check-ignore:*), Bash(mkdir:*), Bash(cp:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-sort:*), Bash(just unit-amend:*), Bash(just unit-add:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-sort:*), Bash(just -g unit-amend:*), Bash(just -g unit-add:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*)
+disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(just unit-new:*), Bash(just -g unit-new:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
 
@@ -15,11 +15,16 @@ skill **sorts** it: each change goes into the unit that wrote the lines it
 touches, as `git blame` says, so a run of fixes across several units lands
 in each of them without being named one by one.
 
-**It never makes a new unit.** A change that no unit on the branch wrote,
-such as an edit to lines from before the branch, or a new file, is new
-work, and the person decides where new work goes. So does a change the
-blame cannot settle. Either one stops the run **before anything is
-changed**, and the run asks.
+**The person decides where new work goes.** A change that no unit on the
+branch wrote, such as an edit to lines from before the branch, or a new
+file, is new work. A change the blame cannot settle is unsure. Either one
+pauses the run **before anything is changed**, and the run asks where it
+goes, with the question dialog, then carries on with the answer.
+
+**It makes a new unit only when the person chooses one.** "A new unit at
+the end" is one of the answers each question offers. Choosing it, in that
+run's dialog, is the only thing that lets this skill run `just unit-add`.
+With no question asked, or any other answer, it makes no unit.
 
 **Read the shared rules first, in full**, then the branch-mode file, both
 beside this skill in mark-house-style:
@@ -39,6 +44,9 @@ Running `/srpd` is the request to:
 - **fold each uncommitted change into its unit**, with `just unit-sort`
   and `just unit-amend`, replaying the units above each one and settling
   conflicts as `/arpd` does;
+- **add one new unit at the end**, with `just unit-add`, holding only the
+  changes the person sent there by choosing "A new unit at the end" in
+  this run's dialog;
 - **push**, only through `just unit-submit`, which is the request to
   force-push to this branch alone, as "Force-pushing" in
   `branch-landing.md` sets out for `/arpd`;
@@ -46,8 +54,9 @@ Running `/srpd` is the request to:
   opening;
 - **fix red CI**, in the unit each failure belongs to.
 
-Nothing else. It never runs `just unit-add` or `just unit-new`.
-"The authorisation ends with the run", in `landing.md`, holds in full.
+Nothing else. It runs `just unit-add` only as above, at most once a run,
+and never `just unit-new`. "The authorisation ends with the run", in
+`landing.md`, holds in full.
 
 ## Arguments
 
@@ -95,14 +104,43 @@ unit, the skill is `/arpd <n>`.
    **Show the person the table**, as a Markdown table grouped by unit,
    with the reasons in plain words.
 
-   - **`result=stop`: stop here and ask.** Nothing has been saved or
-     changed. Name the `new` and `unsure` rows, say in a sentence what
-     each one is, and ask what to do with them, with the question dialog.
-     The run ends with the question: whatever the answer, acting on it
-     needs the person to run a landing skill again, or to ask in their own
-     words.
+   - **`result=stop`: ask where each `new` and `unsure` change goes.**
+     Nothing has been saved or changed. See "Ask where new work goes"
+     below, then sort again with the answers.
    - **`result=ready`: carry on without asking.** The work is saved under
-     a private ref, so nothing can be lost from here.
+     a private ref, so nothing can be lost from here. A line
+     `new_unit=<n>` above it means the person chose a new unit, which is
+     unit `n`.
+
+   **Ask where new work goes**, with the question dialog, one question
+   for each file that has a `new` or `unsure` row, up to four a round.
+   Each question names the file, says in a sentence what the change is
+   and why the sort could not place it, and offers:
+
+   - **the unit you recommend, first, marked "(Recommended)"**: for an
+     `unsure` row, the highest unit its reason names, and for a `new` row,
+     the unit most of the same work sorts to;
+   - **any other unit it could plainly go in**;
+   - **"A new unit at the end"**, whose description gives the commit
+     message you would use and the files it would hold, such as
+     "test(frontend): the integrity test waits for the risk number,
+     holding `AheadOfApi.integrity.test.tsx`". The message is a
+     conventional commit, as `/crpd` chooses one.
+
+   Then sort again with the answers, one `--place` for each file:
+
+   ```bash
+   just unit-sort --place <path>=<n> --place <path>=new
+   ```
+
+   - **The sort refuses a unit below one that wrote some of the change's
+     lines**, because the fold would conflict. Show the refusal and ask
+     that question again, once.
+   - **An answer typed in "Other"** is followed when it names a unit or
+     says plainly to make a new one. Anything else ends the run with the
+     table and what was asked, and nothing changed.
+   - **No other answer makes a new unit.** Pass `new` only for a file
+     whose question was answered "A new unit at the end".
 
    **Read the table against the diff before folding.** Blame places a
    change by the lines it touches, so a line shared by two pieces of
@@ -112,7 +150,7 @@ unit, the skill is `/arpd <n>`.
    check` rather than stopping.
 
 4. **Fold each unit's share, lowest unit first.** For each unit in the
-   table, in rising order:
+   table, in rising order, but the new unit:
 
    ```bash
    just unit-sort write <n>
@@ -129,6 +167,14 @@ unit, the skill is `/arpd <n>`.
      unit. Stop when the two sides change the same thing differently.
    - **A pre-commit hook that stops an amend** is handled as `/arpd`
      handles it. Never finish the job with `git commit`.
+   - **The new unit comes last**, once every other share is folded, with
+     the message the person saw in the dialog:
+
+     ```bash
+     just unit-sort write <new unit>
+     just unit-add "<message>"
+     ```
+
    - **When anything stops the run partway**, put the rest of the work
      back uncommitted and report what is folded and what is not:
 
@@ -164,7 +210,9 @@ unit, the skill is `/arpd <n>`.
    unit now is, keep, retake or remove its screenshots, and rewrite its
    `### Decisions to check`. Rewrite the opening, pin the plan link to the
    `head=` commit `unit-submit` printed, and leave every other unit's
-   section word for word. Post it in one `gh pr edit`. When the body
+   section word for word. A new unit gets its own section, as `/crpd` writes
+   one, with a `### Decisions to check` bullet saying the person chose a
+   new unit for it. Post it in one `gh pr edit`. When the body
    carries `<!-- crp:pr-condensed -->`, follow "After /pr-condense" in
    `landing.md` instead. Take the pull request out of draft only if
    `ready` was given.
@@ -176,5 +224,5 @@ unit, the skill is `/arpd <n>`.
 ## When it is done
 
 **Reply `Done.` and nothing else, unless something failed**, as for
-`/arpd`. A run that stopped at the table to ask is not a failure: its
-reply is the table and the question, and it ends there.
+`/arpd`. A run that ended because an answer could not be followed is not
+a failure: its reply is the table and what was asked, and it ends there.
