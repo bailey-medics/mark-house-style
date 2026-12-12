@@ -32,6 +32,12 @@ paths:
   stops at the record's own level, which stays marked while it is
   edited; the form adds no level of its own. Test the trail, as
   `SideNav.test.tsx` does.
+- **Every page is the same width, set once by `MainLayout`.** A page,
+  new or old, never sets a width of its own: no `maw`, `miw` or `w`
+  prop, no `Container`, and no `maxWidth`, `minWidth` or `max-width` in a
+  style or stylesheet. So moving between pages never changes the width.
+  A table column's `width` is the column's and is fine.
+  `MainLayout.test.tsx` checks the pages folder.
 - **Right-justify all buttons** - wrap buttons in
   `<Group justify="flex-end">` so they align to the right of their
   container.
