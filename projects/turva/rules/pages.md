@@ -25,11 +25,13 @@ paths:
   shows the trail from a top link down to the open page, and marks only
   the open page as current: Safety files › BP@Home › Hazards › HAZ-001.
   A page beneath another calls `usePageSublink` from
-  `components/navigation` with its whole trail, up to three levels below
-  a top link. A page that is a top link itself, such as Settings, needs
-  none. A form for a record, such as editing HAZ-001, stops at the
-  record's own level, which stays marked while it is edited; there is
-  no fourth level. Test the trail, as `SideNav.test.tsx` does.
+  `components/navigation` with its whole trail, up to four levels below
+  a top link, as a supplier item is: Safety files › BP@Home › Supplier
+  documents › SRC-001 › U-001. A page that is a top link itself, such
+  as Settings, needs none. A form for a record, such as editing HAZ-001,
+  stops at the record's own level, which stays marked while it is
+  edited; the form adds no level of its own. Test the trail, as
+  `SideNav.test.tsx` does.
 - **Right-justify all buttons** - wrap buttons in
   `<Group justify="flex-end">` so they align to the right of their
   container.
