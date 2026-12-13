@@ -55,19 +55,65 @@ python3 ~/github/mark-house-style/scripts/hours/hours.py --repo ~/github/turva b
 ```sh
 hours.py report                       # hours per day and per week
 hours.py report --since 2026-11-01    # from a date onwards
-
-hours.py start "reviewing pull requests"   # time work that sends no prompts
-hours.py stop
-hours.py status
-hours.py start --at 15:30             # when you forgot to press start
-
-hours.py add 45m "thinking on a walk" # time away from the keyboard
 ```
 
-- **Timer time and prompt blocks are merged**, so a stretch covered by both counts once.
+## Adding work that sends no prompts
+
+Some work never reaches Claude Code: a meeting, a review read in the browser, a phone call, thinking on a walk. There are two ways to count it.
+
+- **The timer**, for a stretch with a start and an end. It is merged with your prompts, so a stretch covered by both counts once.
+- **Adding by hand**, for a length of time with no start or end. It is counted on top of everything else that day.
+
+If you sent prompts during the work, use the timer. Time added by hand over the same stretch would count it twice.
+
+### The timer
+
+```sh
+hours.py start "reviewing pull requests"
+hours.py stop
+hours.py status                       # is it running, and for how long?
+```
+
+Forgot to press start or stop? Give the real time with `--at`:
+
+```sh
+hours.py start "client call" --at 15:30
+hours.py stop --at 16:10
+```
+
 - **One timer runs at a time.** Starting a new one stops the old one.
 - **A timer left running counts for 4 hours at most**, and the report says so.
-- **Time added by hand is counted on top** of everything else.
+- **The note is optional.** It shows in `status`, so you can see what is being timed.
+
+### Adding by hand
+
+```sh
+hours.py add 45m "thinking on a walk"
+```
+
+Write the length as `45m`, `2h`, `1h30m` or `1.5h`. The note is optional, and it is what tells you later why the time is there.
+
+### Adding to a certain day
+
+Both ways mean today unless you say otherwise.
+
+**A length of time on another day** takes `--date`, written as year, month and day:
+
+```sh
+hours.py add 2h "site visit" --date 2026-12-09
+```
+
+It answers "Added 120 minutes on Wed 09 Dec 2026", so you can check it landed on the right day.
+
+**A stretch with a start and an end on another day** takes a full date and time on `--at`:
+
+```sh
+hours.py start "workshop" --at 2026-12-09T14:00
+hours.py stop --at 2026-12-09T15:30
+```
+
+- **The timer only goes back as far as its last change.** If you have started or stopped it since that time, it refuses. Use `add --date` instead.
+- **Nothing can be timed in the future.**
 
 ## Tests
 
