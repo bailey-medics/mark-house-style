@@ -57,6 +57,7 @@ const PROJECT_IMAGES = new Map([
     ["arnie", "arnie.png"],
     ["digest", "digest.png"],
     ["kaiku", "kaiku.png"],
+    ["mark-entertainment", "mark-entertainment.png"],
     ["mark-house-style", "mark-house-style.png"],
 ]);
 

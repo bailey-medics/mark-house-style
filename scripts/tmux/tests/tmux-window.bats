@@ -255,14 +255,14 @@ run_in() {
 
     run_in "${BATS_TEST_TMPDIR}/elsewhere"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"is not a Quill Medical, Turva, Juttu, Arnie, Digest or Kaiku checkout"* ]]
+    [[ "$output" == *"is not a Quill Medical, Turva, Juttu, Arnie, Digest, Kaiku or Mark Entertainment checkout"* ]]
     [ ! -e "$CALLS" ] || [ "$(grep -c -e new-session -e attach "$CALLS")" -eq 0 ]
 }
 
 @test "outside a git repository it is refused" {
     run_in "$BATS_TEST_TMPDIR"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Run this from a Quill Medical, Turva, Juttu, Arnie, Digest or Kaiku checkout"* ]]
+    [[ "$output" == *"Run this from a Quill Medical, Turva, Juttu, Arnie, Digest, Kaiku or Mark Entertainment checkout"* ]]
 }
 
 @test "Turva's main checkout has no number" {
@@ -316,6 +316,16 @@ run_in() {
 
     grep -q "^tmux new-session -d -s kaiku-tmux " "$CALLS"
     grep -q "^tmux new-session -d -s kaiku-tmux-2 " "$CALLS"
+}
+
+@test "Mark Entertainment's shells are mark-entertainment-tmux, then its number" {
+    git init -q "${BATS_TEST_TMPDIR}/mark-entertainment"
+
+    run_in "${BATS_TEST_TMPDIR}/mark-entertainment"
+    run_in "${BATS_TEST_TMPDIR}/mark-entertainment" 2
+
+    grep -q "^tmux new-session -d -s mark-entertainment-tmux " "$CALLS"
+    grep -q "^tmux new-session -d -s mark-entertainment-tmux-2 " "$CALLS"
 }
 
 @test "a checkout that names its own session in .tmux-session gets its shells, numbered after -tmux" {

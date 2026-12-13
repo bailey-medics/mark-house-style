@@ -34,10 +34,16 @@ whether an icon was given. Then carry on: nobody needs to confirm it.
 
 - **The folder is already joined.** Its name is already in
   `scripts/tmux/checkout-names.sh`, or in `vscode/checkout-name/names.js`.
-- **It has numbered worktrees**, such as `owl-notes-2`, or its own
-  `scripts/<session>-session`. This skill joins a repository with one
-  checkout, as Arnie, Digest and Kaiku are. Turva and Juttu show what
-  worktrees need, and that is a change to plan first.
+- **It has numbered worktrees**, such as `owl-notes-2`. This skill joins
+  a repository with one checkout, as Arnie, Digest and Kaiku are. Turva
+  and Juttu show what worktrees need, and that is a change to plan first.
+
+**A repository with its own `scripts/<folder>-session` is joined as
+usual.** That script starts its session at boot, as Arnie's and Digest's
+do, and `claude-session.sh` already uses it when it is there. Leave the
+folder out of `started_here()` in `scripts/tmux/start-sessions.sh`, as
+Arnie and Digest are, since its own service starts it. Say so in the
+comment there and in `scripts/tmux/README.md`.
 - **Its label would clash** with a tmux session another project already
   uses, such as `q1`, `turva` or `owl`.
 

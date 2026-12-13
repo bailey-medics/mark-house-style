@@ -8,8 +8,9 @@
 # turva-4 is picked up with no list to edit. Only Quill Medical, Turva,
 # Juttu and Kaiku checkouts are started here:
 #
-#   - Owl, Arnie and Digest have services of their own, which start their
-#     sessions with the environment and flags each needs.
+#   - Owl, Arnie, Digest and Mark Entertainment have services of their
+#     own, which start their sessions with the environment and flags each
+#     needs.
 #   - A checkout that names its own session in a .tmux-session file is a
 #     private repository, started by hand with `just cc` when it is wanted.
 #     Its name is never written in this public repository, so it is told

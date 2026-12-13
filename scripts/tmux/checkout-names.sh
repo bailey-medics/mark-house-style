@@ -17,6 +17,7 @@
 #   arnie               arnie           arnie-tmux      arnie
 #   digest              digest          digest-tmux     digest
 #   kaiku               kaiku           kaiku-tmux      kaiku
+#   mark-entertainment  mark-entertainment  mark-entertainment-tmux  mark-entertainment
 #
 # REMOTE_NAME is the name Claude's remote control shows on claude.ai. Quill
 # Medical's keeps the folder name it has always had. Juttu's folder is
@@ -42,7 +43,7 @@
 # no names, CHECKOUT_PROBLEM says why.
 
 readonly SESSION_FILE=".tmux-session"
-readonly CHECKOUT_REFUSAL="is not a Quill Medical, Turva, Juttu, Arnie, Digest or Kaiku checkout. Sessions are named after quillmedical, turva or juttu-messaging, or any of them with -<number>, and arnie, digest or kaiku. Any other checkout can name its own in a ${SESSION_FILE} file at its top."
+readonly CHECKOUT_REFUSAL="is not a Quill Medical, Turva, Juttu, Arnie, Digest, Kaiku or Mark Entertainment checkout. Sessions are named after quillmedical, turva or juttu-messaging, or any of them with -<number>, and arnie, digest, kaiku or mark-entertainment. Any other checkout can name its own in a ${SESSION_FILE} file at its top."
 
 # Sets DECLARED_SESSION from a checkout's .tmux-session, or sets
 # CHECKOUT_PROBLEM and returns 1.
@@ -63,7 +64,7 @@ declared_session() {
         return 1
     fi
 
-    if [[ "${name}" =~ ^(q[0-9]+|(turva|juttu)(-[0-9]+)?|owl|arnie|digest|kaiku)$ ]]; then
+    if [[ "${name}" =~ ^(q[0-9]+|(turva|juttu)(-[0-9]+)?|owl|arnie|digest|kaiku|mark-entertainment)$ ]]; then
         CHECKOUT_PROBLEM="has a ${SESSION_FILE} naming ${name}, which another project's session already uses."
         return 1
     fi
@@ -106,7 +107,7 @@ checkout_names() {
             CLAUDE_SESSION="juttu-${folder#juttu-messaging-}"
             SHELL_SESSION="${CLAUDE_SESSION}-tmux"
             ;;
-        arnie | digest | kaiku)
+        arnie | digest | kaiku | mark-entertainment)
             CLAUDE_SESSION="${folder}"
             SHELL_SESSION="${folder}-tmux"
             ;;

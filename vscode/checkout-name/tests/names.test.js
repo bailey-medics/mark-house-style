@@ -22,6 +22,8 @@ const SHOWN = [
     ["digest", "Digest"],
     ["kaiku", "Kaiku"],
     ["kaiku-2", "Kaiku-2"],
+    ["mark-entertainment", "Mark Entertainment"],
+    ["mark-entertainment-2", "Mark Entertainment-2"],
     ["mark-house-style", "Mark House Style"],
 ];
 

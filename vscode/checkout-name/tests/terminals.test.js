@@ -149,6 +149,7 @@ const PICTURED = [
     ["arnie", "arnie.png"],
     ["digest", "digest.png"],
     ["kaiku", "kaiku.png"],
+    ["mark-entertainment", "mark-entertainment.png"],
     ["mark-house-style", "mark-house-style.png"],
     ["quillmedical-owl", "general.png"],
     ["some-other-project", "general.png"],

@@ -24,6 +24,7 @@ const SHORT_NAMES = new Map([
     ["arnie", "Arnie"],
     ["digest", "Digest"],
     ["kaiku", "Kaiku"],
+    ["mark-entertainment", "Mark Entertainment"],
     ["mark-house-style", "Mark House Style"],
 ]);
 
