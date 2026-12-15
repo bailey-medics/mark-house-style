@@ -59,6 +59,8 @@ what is particular to Turva.
   The first run in a worktree adds `.localhost` to its `app/.env` and
   recreates only its `web` container. **A page opens in a new tab of
   the Chrome window last used, never a new window**, whatever opens it.
+  A Storybook story is `just turva-story <story id> [light|dark]`,
+  which finds the worktree's own Storybook, whatever its port.
 - **Rendering a change** in a browser, for a review or a screenshot, is
   `just render`, run in the worktree, against that worktree's own
   stack. Each worktree publishes its own ports, so never assume 5173:

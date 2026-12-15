@@ -81,6 +81,14 @@ turva-open path="/safety-files":
     @"{{house}}"/projects/turva/open/turva-open.sh "$1"
 
 
+alias tos := turva-story
+# Open one of this Turva worktree's Storybook stories on the remote desktop, in light or dark, on the worktree's own Storybook
+[no-cd]
+[positional-arguments]
+turva-story story scheme="light":
+    @"{{house}}"/projects/turva/open/turva-open.sh --story "$1" "$2"
+
+
 alias tot := turva-open-test
 # Run turva-open's tests
 [no-cd]

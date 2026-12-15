@@ -15,14 +15,89 @@
 # stack. When that changes anything, it recreates the web container, which
 # reads app/.env only when it is created.
 #
-#   turva-open.sh [path]    path defaults to /safety-files
+# With --story it opens one of the worktree's Storybook stories instead, in
+# light or dark. Each worktree runs its own Storybook on its own port, so
+# the port is found from the Storybook server whose working folder is this
+# worktree's frontend/.
+#
+# A page opens as a new tab in the Chrome window last used, never a new
+# window, so pages gather in one window rather than stacking up windows.
+# With Chrome not yet running, it opens one window holding the page.
+#
+#   turva-open.sh [path]                            path defaults to /safety-files
+#   turva-open.sh --story <story id> [light|dark]   light by default
 set -euo pipefail
 
-path="${1:-/safety-files}"
-case "${path}" in
-    /*) ;;
-    *) echo "✗ The path must start with /, such as /safety-files." >&2; exit 1 ;;
-esac
+# Where to read each process's working folder. Tests point it elsewhere.
+proc_root="${TURVA_OPEN_PROC:-/proc}"
+
+# Opens a page in Chrome on the remote desktop. Chrome Remote Desktop runs
+# its own X server; its command line names the display, and its
+# configuration folder names chrome_remote_desktop.
+open_on_desktop() {
+    local url="$1" display
+
+    display="$(ps -eo args= | awk '/Xorg/ && /chrome_remote_desktop/ { for (i = 2; i <= NF; i++) if ($i ~ /^:[0-9]+$/) { print $i; exit } }')"
+    if [ -z "${display}" ]; then
+        echo "✗ Chrome Remote Desktop is off. Start it with just rdp google, then run this again." >&2
+        echo "  The address is ${url}" >&2
+        exit 1
+    fi
+
+    DISPLAY="${display}" setsid -f google-chrome "${url}" >/dev/null 2>&1
+
+    echo "✓ Opened ${url} on the remote desktop."
+    echo "  See it at https://remotedesktop.google.com/access."
+}
+
+# Prints the port of the Storybook running from the folder given: a port
+# listening on this machine, held by a process working in that folder,
+# that serves Storybook's index.json. Fails when there is none.
+storybook_port() {
+    local want="$1" line pid port cwd
+
+    while read -r line; do
+        pid="$(sed -n 's/.*pid=\([0-9][0-9]*\).*/\1/p' <<<"${line}")"
+        port="$(awk '{ print $4 }' <<<"${line}")"
+        port="${port##*:}"
+        [ -n "${pid}" ] || continue
+
+        cwd="$(readlink -f "${proc_root}/${pid}/cwd" 2>/dev/null || true)"
+        [ "${cwd}" = "${want}" ] || continue
+
+        if curl -fsS -o /dev/null --max-time 3 "http://localhost:${port}/index.json"; then
+            echo "${port}"
+            return 0
+        fi
+    done < <(ss -ltnpH 2>/dev/null)
+
+    return 1
+}
+
+mode="app"
+if [ "${1:-}" = "--story" ]; then
+    mode="story"
+    story="${2:-}"
+    scheme="${3:-light}"
+    if [ -z "${story}" ]; then
+        echo "✗ Name a story, such as safety-document-nodes--admonitions. Storybook's index.json lists them." >&2
+        exit 1
+    fi
+    if ! [[ "${story}" =~ ^[a-z0-9-]+--[a-z0-9-]+$ ]]; then
+        echo "✗ ${story} is not a story id, such as safety-document-nodes--admonitions." >&2
+        exit 1
+    fi
+    case "${scheme}" in
+        light | dark) ;;
+        *) echo "✗ The colour scheme is light or dark, not ${scheme}." >&2; exit 1 ;;
+    esac
+else
+    path="${1:-/safety-files}"
+    case "${path}" in
+        /*) ;;
+        *) echo "✗ The path must start with /, such as /safety-files." >&2; exit 1 ;;
+    esac
+fi
 
 top="$(git rev-parse --show-toplevel)"
 folder="$(basename "${top}")"
@@ -31,6 +106,18 @@ case "${folder}" in
     *) echo "✗ This folder is ${folder}, not a Turva checkout (turva or turva-<number>)." >&2; exit 1 ;;
 esac
 cd "${top}"
+
+if [ "${mode}" = "story" ]; then
+    if ! port="$(storybook_port "$(readlink -f "${top}/frontend")")"; then
+        echo "✗ ${folder}'s Storybook is not running. Start it with npm run storybook in frontend/, then run this again." >&2
+        exit 1
+    fi
+
+    # Storybook reads the colorScheme global from the address, and
+    # .storybook/preview.tsx draws the story in that scheme.
+    open_on_desktop "http://localhost:${port}/?path=/story/${story}&globals=colorScheme:${scheme}"
+    exit 0
+fi
 
 if [ ! -f app/.env ]; then
     echo "✗ ${folder} has no app/.env. Copy it from another worktree first." >&2
@@ -110,19 +197,4 @@ case "${changed}" in
     *) echo "✗ Could not update app/.env." >&2; exit 1 ;;
 esac
 
-# Chrome Remote Desktop runs its own X server; its command line names the
-# display, and its configuration folder names chrome_remote_desktop.
-display="$(ps -eo args= | awk '/Xorg/ && /chrome_remote_desktop/ { for (i = 2; i <= NF; i++) if ($i ~ /^:[0-9]+$/) { print $i; exit } }')"
-if [ -z "${display}" ]; then
-    echo "✗ Chrome Remote Desktop is off. Start it with just rdp google, then run this again." >&2
-    echo "  ${folder}'s address is ${address}${path}" >&2
-    exit 1
-fi
-
-# A page opens as a new tab in the Chrome window last used, never a new
-# window, so pages gather in one window rather than stacking up windows.
-# With Chrome not yet running, it opens one window holding the page.
-DISPLAY="${display}" setsid -f google-chrome "${address}${path}" >/dev/null 2>&1
-
-echo "✓ Opened ${address}${path} on the remote desktop."
-echo "  See it at https://remotedesktop.google.com/access."
+open_on_desktop "${address}${path}"

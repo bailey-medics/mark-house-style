@@ -2,9 +2,10 @@
 # Tests for turva-open.sh, which opens a Turva worktree's app on the remote
 # desktop at an address naming the worktree.
 #
-# Each test has its own checkout folder, and stand-ins for docker, ps and
-# setsid on PATH, so no stack, X server or browser is touched. The stand-ins
-# write what they were asked to do to a log.
+# Each test has its own checkout folder, and stand-ins for docker, ps, ss,
+# curl and setsid on PATH, so no stack, X server, Storybook or browser is
+# touched. The stand-ins write what they were asked to do to a log. Each
+# process's working folder is read from a stand-in /proc.
 
 setup() {
     SCRIPT="${BATS_TEST_DIRNAME}/../turva-open.sh"
@@ -39,6 +40,32 @@ SH
     cat > "${BIN}/ps" <<'SH'
 #!/usr/bin/env bash
 printf '%s\n' "/sbin/init" "${FAKE_PS}"
+SH
+    # Two Storybooks: another worktree's on 6006, and this one's on 6016.
+    # This worktree's frontend also holds 6017, which is not Storybook.
+    PROC="${BATS_TEST_TMPDIR}/proc"
+    mkdir -p "${PROC}/101" "${PROC}/202" "${PROC}/303" "${CHECKOUT}/frontend" "${BATS_TEST_TMPDIR}/turva-4/frontend"
+    ln -s "${BATS_TEST_TMPDIR}/turva-4/frontend" "${PROC}/101/cwd"
+    ln -s "${CHECKOUT}/frontend" "${PROC}/202/cwd"
+    ln -s "${CHECKOUT}/frontend" "${PROC}/303/cwd"
+    export TURVA_OPEN_PROC="${PROC}"
+    export FAKE_SS='LISTEN 0 511 127.0.0.1:6006 0.0.0.0:* users:(("node-MainThread",pid=101,fd=40))
+LISTEN 0 511 127.0.0.1:6017 0.0.0.0:* users:(("node-MainThread",pid=303,fd=41))
+LISTEN 0 511 127.0.0.1:6016 0.0.0.0:* users:(("node-MainThread",pid=202,fd=40))'
+    export FAKE_STORYBOOKS="6006 6016"
+
+    cat > "${BIN}/ss" <<'SH'
+#!/usr/bin/env bash
+[ -n "${FAKE_SS}" ] && printf '%s\n' "${FAKE_SS}"
+exit 0
+SH
+    cat > "${BIN}/curl" <<'SH'
+#!/usr/bin/env bash
+url="${*: -1}"
+for port in ${FAKE_STORYBOOKS}; do
+    [ "${url}" = "http://localhost:${port}/index.json" ] && exit 0
+done
+exit 22
 SH
     cat > "${BIN}/setsid" <<'SH'
 #!/usr/bin/env bash
@@ -170,4 +197,83 @@ SH
 
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"no app/.env"* ]]
+}
+
+# --- Storybook stories -----------------------------------------------------
+
+@test "opens a story on this worktree's own Storybook, in light by default" {
+    run "${SCRIPT}" --story safety-document-nodes--admonitions
+
+    [ "${status}" -eq 0 ]
+    grep -qx 'DISPLAY=:20 setsid -f google-chrome http://localhost:6016/?path=/story/safety-document-nodes--admonitions&globals=colorScheme:light' "${LOG}"
+    [[ "${output}" == *"Opened http://localhost:6016/"* ]]
+}
+
+@test "opens a story in dark when asked" {
+    run "${SCRIPT}" --story form-radio-field--default dark
+
+    [ "${status}" -eq 0 ]
+    grep -q -- 'google-chrome http://localhost:6016/?path=/story/form-radio-field--default&globals=colorScheme:dark$' "${LOG}"
+}
+
+@test "opens a story with no stack running and no app/.env" {
+    rm "${CHECKOUT}/app/.env"
+
+    FAKE_PORT="" run "${SCRIPT}" --story safety-document-nodes--admonitions
+
+    [ "${status}" -eq 0 ]
+    grep -q 'localhost:6016' "${LOG}"
+}
+
+@test "skips a port of this worktree's that is not Storybook" {
+    FAKE_SS='LISTEN 0 511 127.0.0.1:6017 0.0.0.0:* users:(("node-MainThread",pid=303,fd=41))
+LISTEN 0 511 127.0.0.1:6016 0.0.0.0:* users:(("node-MainThread",pid=202,fd=40))' \
+        run "${SCRIPT}" --story safety-document-nodes--admonitions
+
+    [ "${status}" -eq 0 ]
+    grep -q 'localhost:6016' "${LOG}"
+    ! grep -q 'localhost:6017' "${LOG}"
+}
+
+@test "says to start Storybook when only another worktree's is running" {
+    FAKE_SS='LISTEN 0 511 127.0.0.1:6006 0.0.0.0:* users:(("node-MainThread",pid=101,fd=40))' \
+        run "${SCRIPT}" --story safety-document-nodes--admonitions
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"turva-3's Storybook is not running"* ]]
+    [[ "${output}" == *"npm run storybook"* ]]
+    [ ! -s "${LOG}" ]
+}
+
+@test "asks for a story id when none is given" {
+    run "${SCRIPT}" --story
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"Name a story"* ]]
+    [ ! -s "${LOG}" ]
+}
+
+@test "refuses a story id that is not one" {
+    run "${SCRIPT}" --story 'admonitions&globals=x'
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"is not a story id"* ]]
+    [ ! -s "${LOG}" ]
+}
+
+@test "refuses a colour scheme that is not light or dark" {
+    run "${SCRIPT}" --story safety-document-nodes--admonitions dim
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"light or dark, not dim"* ]]
+    [ ! -s "${LOG}" ]
+}
+
+@test "says how to start the remote desktop when it is off, for a story too" {
+    FAKE_PS="/usr/lib/xorg/Xorg -core :0 -seat seat0" run "${SCRIPT}" --story safety-document-nodes--admonitions
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"just rdp google"* ]]
+    [[ "${output}" == *"http://localhost:6016/?path=/story/safety-document-nodes--admonitions"* ]]
+    ! grep -q 'setsid' "${LOG}"
 }
