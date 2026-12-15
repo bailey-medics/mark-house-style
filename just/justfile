@@ -117,6 +117,19 @@ worktree-test:
     python3 -m unittest discover -s "{{worktrees}}"
 
 
+# Closing out issues
+#
+# The script /close-issues runs. See claude/skills/close-issues/SKILL.md.
+close_issues := house / "scripts" / "close-issues"
+
+
+alias cit := close-issues-test
+# Run the tests for closing out a merged pull request's issues
+[no-cd]
+close-issues-test:
+    bats "{{close_issues}}/tests"
+
+
 # Voice bridge
 #
 # The channel that lets a voice chat on the phone talk to a Claude session

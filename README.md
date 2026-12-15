@@ -192,6 +192,16 @@ author. Later landing runs update the notes there, and add a "Changed
 since this summary" line to the description, until `/pr-condense` is run
 again.
 
+`/close-issues` closes out the issues a merged pull request finished,
+waiting in the background for the merge when it has not happened yet. It
+ticks only the checklist boxes it finds evidence for, and asks about the
+rest. It adds a line linking the pull request to the end of each issue's
+description, never a comment, then moves the issue to Done on its boards
+and closes it. `scripts/close-issues/close-issues.sh` does the GitHub work,
+and refuses an unmerged pull request, open sub-issues or a board with no
+Done column before changing anything. The landing skills leave issues
+alone.
+
 `/mhs` commits and pushes this repository to `main` in the background, from
 any session, after reading the diff for secrets and home details.
 
