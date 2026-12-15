@@ -57,7 +57,8 @@ what is particular to Turva.
   `127.0.0.1`: a browser keeps cookies per host name, not per port, so
   each worktree needs its own name to stay signed in beside the others.
   The first run in a worktree adds `.localhost` to its `app/.env` and
-  recreates only its `web` container.
+  recreates only its `web` container. **A page opens in a new tab of
+  the Chrome window last used, never a new window**, whatever opens it.
 - **Rendering a change** in a browser, for a review or a screenshot, is
   `just render`, run in the worktree, against that worktree's own
   stack. Each worktree publishes its own ports, so never assume 5173:

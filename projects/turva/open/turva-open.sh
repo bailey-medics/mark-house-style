@@ -119,7 +119,10 @@ if [ -z "${display}" ]; then
     exit 1
 fi
 
-DISPLAY="${display}" setsid -f google-chrome --new-window "${address}${path}" >/dev/null 2>&1
+# A page opens as a new tab in the Chrome window last used, never a new
+# window, so pages gather in one window rather than stacking up windows.
+# With Chrome not yet running, it opens one window holding the page.
+DISPLAY="${display}" setsid -f google-chrome "${address}${path}" >/dev/null 2>&1
 
 echo "✓ Opened ${address}${path} on the remote desktop."
 echo "  See it at https://remotedesktop.google.com/access."

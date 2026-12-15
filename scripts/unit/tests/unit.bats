@@ -970,7 +970,7 @@ unit_file() {
     [ "$(unit_file 2 b.txt)" = "$(printf 'B1\nb2')" ]
 
     unit sort finish
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
 }
 
 @test "sort gives a line added between a unit's lines to that unit" {
@@ -1007,7 +1007,7 @@ unit_file() {
     [ "${status}" -eq 0 ]
     [[ "${output}" == *"new       base.txt"*"lines written before this branch"* ]]
     [[ "${output}" == *"result=stop"* ]]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
     [ "$(cat base.txt)" = "changed" ]
 }
 
@@ -1062,6 +1062,30 @@ unit_file() {
     [ "$(cat b.txt)" = "$(printf 'B1\nb2')" ]
 }
 
+@test "a sort under way in one worktree leaves another worktree free to sort" {
+    two_units_of_lines
+    printf 'a1\nA2\na3\n' > a.txt
+    unit sort
+
+    git worktree add --quiet --detach "${BATS_TEST_TMPDIR}/second" origin/main
+    cd "${BATS_TEST_TMPDIR}/second"
+    printf 'x1\nx2\n' > x.txt
+    unit new elsewhere "Elsewhere one"
+    printf 'X1\nx2\n' > x.txt
+
+    run unit sort
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" != *"A sort is already under way here."* ]]
+    [[ "${output}" == *"unit 1    x.txt  line 1"* ]]
+
+    # Each worktree holds its own sort, so finishing one leaves the other.
+    unit sort restore
+    unit sort finish
+    cd "${WORK}"
+    git rev-parse --verify --quiet refs/worktree/unit-sort/saved
+}
+
 @test "sort finish clears a sort whose work restore put back, and keeps the work" {
     two_units_of_lines
     printf 'a1\nA2\na3\n' > a.txt
@@ -1074,7 +1098,7 @@ unit_file() {
     run unit sort finish
 
     [ "${status}" -eq 0 ]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
     [ "$(cat a.txt)" = "$(printf 'a1\nA2\na3')" ]
     [ "$(cat b.txt)" = "$(printf 'B1\nb2')" ]
 }
@@ -1091,7 +1115,7 @@ unit_file() {
 
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"neither all folded nor back in the tree"* ]]
-    git rev-parse --verify --quiet refs/unit-sort/saved
+    git rev-parse --verify --quiet refs/worktree/unit-sort/saved
 }
 
 # --- sort, with the person's placements -----------------------------------
@@ -1177,7 +1201,7 @@ unit_file() {
     [[ "${output}" == *"new       fresh.txt"* ]]
     [[ "${output}" == *"result=stop"* ]]
     [[ "${output}" != *"new_unit="* ]]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
     [ "$(subjects)" = "$(printf 'Unit one\nUnit two')" ]
 }
 
@@ -1192,7 +1216,7 @@ unit_file() {
 
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"cannot go in unit 1: unit 2 wrote some of its lines"* ]]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
 
     run unit sort --rest 2
 
@@ -1212,7 +1236,7 @@ unit_file() {
     run unit sort --place a.txt=1
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"a.txt has no new or unsure change to place"* ]]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
 }
 
 @test "sort restore brings back a new file placed in a new unit, and finish clears it" {
@@ -1229,5 +1253,5 @@ unit_file() {
     run unit sort finish
 
     [ "${status}" -eq 0 ]
-    ! git rev-parse --verify --quiet refs/unit-sort/saved
+    ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
 }

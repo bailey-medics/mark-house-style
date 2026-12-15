@@ -118,15 +118,22 @@ SH
     run "${SCRIPT}"
 
     [ "${status}" -eq 0 ]
-    grep -qx 'DISPLAY=:20 setsid -f google-chrome --new-window http://turva-3.localhost:5203/safety-files' "${LOG}"
+    grep -qx 'DISPLAY=:20 setsid -f google-chrome http://turva-3.localhost:5203/safety-files' "${LOG}"
     [[ "${output}" == *"Opened http://turva-3.localhost:5203/safety-files"* ]]
+}
+
+@test "opens a new tab, never a new window" {
+    run "${SCRIPT}"
+
+    [ "${status}" -eq 0 ]
+    ! grep -q -- '--new-window' "${LOG}"
 }
 
 @test "opens the path it is given" {
     run "${SCRIPT}" /settings
 
     [ "${status}" -eq 0 ]
-    grep -q -- '--new-window http://turva-3.localhost:5203/settings$' "${LOG}"
+    grep -q -- 'google-chrome http://turva-3.localhost:5203/settings$' "${LOG}"
 }
 
 @test "reads the port from the first of an IPv4 and an IPv6 binding" {

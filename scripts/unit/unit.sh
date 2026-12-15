@@ -71,7 +71,9 @@ readonly SYNC_MARKER="unit-sync-in-progress"
 # A sort keeps the work it set out with as a commit under this ref, new
 # files included, made from a private index so it never touches the stash
 # list other worktrees share. Its plan sits in git's own folder beside it.
-readonly SORT_REF="refs/unit-sort/saved"
+# Git keeps refs under refs/worktree/ apart for each worktree, so a sort in
+# one never blocks another, and restore never writes another's work here.
+readonly SORT_REF="refs/worktree/unit-sort/saved"
 readonly SORT_PLAN="unit-sort.json"
 readonly SORT_SCRIPT="${HERE}/unit_sort.py"
 
