@@ -128,6 +128,12 @@ mitigations. Two rules there outrank convenience.
 - **Turva's purples are pale.** In dark mode, text on `primary` 6 is
   below AA; `DataTable`'s stripe uses shade 9 and its hover shade 8.
   Check the contrast before putting text on a purple fill.
+- **Icons and lines use a status colour's `fg`, never its `bg`.** An
+  icon, a stripe, a bar, a border or the line under or through a word
+  takes `statusColours.<name>.fg`, or `var(--<name>-text-color)` in CSS.
+  `bg`, and the `--<name>-color` variables, are fills for behind text
+  only. Every fill is below 3:1 on the dark card, the WCAG 2.2 AA
+  minimum for a graphic.
 - **Dark mode borders**: form inputs use
   `var(--mantine-color-primary-9)` for their border in dark mode, through
   `[data-mantine-color-scheme="dark"]` selectors in CSS modules. The
