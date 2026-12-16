@@ -110,7 +110,8 @@ anything:
   building" has run: on a branch whose stack has merged, a plan written
   since is missing simply because the branch is behind `main`.
 - **Every checkbox in it is already ticked**, so there is nothing left to
-  follow.
+  follow. Leave out the boxes under `## Human walk through`: they are
+  the person's, ticked after the build, never a sign of work left.
 - **A box is unticked under `## Open questions` or `## Before running
   /f`.** The first is a decision nobody has made, the second a job only
   the human can do, and either would stop the run halfway. List the
@@ -389,6 +390,23 @@ Then, for each unit in the plan:
    the tick is committed with the unit it describes rather than trailing a
    unit behind.
 
+   **Then bring the plan's `## Human walk through` up to date** with what
+   the unit really built, so it is right when the person runs it:
+
+   - **Correct any step the build proved wrong**: a page, a label, a
+     route, a button's words or what appears.
+   - **Add a step** for anything the unit added that a person should
+     see work, and remove the step for anything it took away.
+   - **Keep the setup line true**: the branch, what to start, the seed
+     or set-up command, and the account.
+   - **Renumber** so the steps stay in the order they are done.
+
+   Never tick its boxes: they are the person's. If the plan has no such
+   section, as an older plan may not, add one just before
+   `## Decisions`. The change goes in with the unit, like the ticks.
+   Where the repository asks for a live-test script in the pull request,
+   `/crpd` can take it from this section.
+
 3. **Finish the unit** with `/crpd draft`. It commits the work onto a
    **new** stacked branch, cascade-rebases, pushes, and writes that
    branch's pull request description. One unit, one branch, one pull
@@ -628,6 +646,8 @@ At the end of a run, one block:
   stack-log-long` prints exactly this. A main run lists its commits
   instead.
 - Anything that stopped the run, or anything left for a human to decide.
+- The plan's `## Human walk through`, as the person's next step: its
+  setup line and how many steps it has.
 - Which tests were run, by name. Never claim a suite that was not run.
 - The CI state of every pull request in the stack, or of `main` in a main
   run, and what was re-run or fixed.

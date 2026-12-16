@@ -123,6 +123,32 @@ plan settles what `/f` would otherwise discover mid-run.
   question and anything else that could stop the run, and writes the
   answers and the human jobs into these two sections.
 
+- **End with a `## Human walk through`**, the second-last section, just
+  before `## Decisions`. It is what the person does in the running app
+  once the plan is built, to see the change work for themselves. Open it
+  with one line of setup: the branch, what must be running, the account
+  and any fictional data. Then number its steps as tick boxes, in the
+  order they are done, each one action and what the person should see:
+
+  ```markdown
+  ## Human walk through
+
+  On the plan's branch, with the stack up and the demo data seeded,
+  signed in as the demo account. About 10 minutes.
+
+  1. [ ] Open a hazard's edit page, change its title, then click
+     **Safety files** in the side bar. The "Leave this page?" dialog
+     opens.
+  2. [ ] Click **Stay**. The changed title is still there.
+  ```
+
+  Cover the main workflow the plan changes and its most important
+  failure case, in about three to ten steps: a walk through, not a
+  regression suite. The boxes are the person's to tick, never `/f`'s,
+  and an unticked one never stops `/f` starting. Where nothing a person
+  can see or do changes, the section holds one line saying so, rather
+  than being left out.
+
 ## Explain each step inside its own checkbox
 
 - **Put the reasoning, research and file paths in the step itself**,
@@ -142,9 +168,9 @@ plan settles what `/f` would otherwise discover mid-run.
 ## The order of the sections
 
 Every plan uses this order. Leave out a section the plan does not need,
-but never move one. The open questions and the jobs before `/f` come
-straight after the overview, because they are what stops `/f` from
-starting.
+except the human walk through, and never move one. The open questions
+and the jobs before `/f` come straight after the overview, because they
+are what stops `/f` from starting.
 
 ```markdown
 # <Title in sentence case>
@@ -159,6 +185,8 @@ the intended outcome is.>
 ## Phase 1: <name>
 
 ## Phase 2: <name>
+
+## Human walk through
 
 ## Decisions
 ```
