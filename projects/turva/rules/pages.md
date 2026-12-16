@@ -38,6 +38,13 @@ paths:
   style or stylesheet. So moving between pages never changes the width.
   A table column's `width` is the column's and is fine.
   `MainLayout.test.tsx` checks the pages folder.
+- **Every box takes the theme's one corner, `md`.** Fields, cards,
+  buttons and any box drawn round text, such as a value shown for a
+  choice, a code block or a callout, all round their corners with
+  `var(--mantine-radius-md)`, or set no radius and take it from the
+  theme. So no box looks sharper than the field beside it. Only a mark
+  the size of a line of text takes `xs`, and a pill or a dot is round.
+  `theme.test.tsx` checks every stylesheet and every `radius` prop.
 - **Right-justify all buttons** - wrap buttons in
   `<Group justify="flex-end">` so they align to the right of their
   container.
