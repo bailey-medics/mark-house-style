@@ -39,7 +39,7 @@ open_on_desktop() {
 
     display="$(ps -eo args= | awk '/Xorg/ && /chrome_remote_desktop/ { for (i = 2; i <= NF; i++) if ($i ~ /^:[0-9]+$/) { print $i; exit } }')"
     if [ -z "${display}" ]; then
-        echo "✗ Chrome Remote Desktop is off. Start it with just rdp google, then run this again." >&2
+        echo "✗ Chrome Remote Desktop is off. Start it with just rdp, then run this again." >&2
         echo "  The address is ${url}" >&2
         exit 1
     fi

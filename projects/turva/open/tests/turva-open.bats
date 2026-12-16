@@ -185,7 +185,7 @@ SH
     FAKE_PS="/usr/lib/xorg/Xorg -core :0 -seat seat0" run "${SCRIPT}"
 
     [ "${status}" -eq 1 ]
-    [[ "${output}" == *"just rdp google"* ]]
+    [[ "${output}" == *"Start it with just rdp, then"* ]]
     [[ "${output}" == *"http://turva-3.localhost:5203/safety-files"* ]]
     ! grep -q 'setsid' "${LOG}"
 }
@@ -273,7 +273,7 @@ LISTEN 0 511 127.0.0.1:6016 0.0.0.0:* users:(("node-MainThread",pid=202,fd=40))'
     FAKE_PS="/usr/lib/xorg/Xorg -core :0 -seat seat0" run "${SCRIPT}" --story safety-document-nodes--admonitions
 
     [ "${status}" -eq 1 ]
-    [[ "${output}" == *"just rdp google"* ]]
+    [[ "${output}" == *"Start it with just rdp, then"* ]]
     [[ "${output}" == *"http://localhost:6016/?path=/story/safety-document-nodes--admonitions"* ]]
     ! grep -q 'setsid' "${LOG}"
 }

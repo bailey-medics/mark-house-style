@@ -14,9 +14,9 @@ remote_desktop_scripts := source_directory() / ".." / "scripts" / "remote-deskto
 
 
 alias rdp := remote-desktop
-# Switch the box's remote desktop: google, windows, off, kill or status (nothing starts at boot)
+# Switch the box's remote desktop: google (the default), windows, off, kill or status (nothing starts at boot)
 [no-cd]
-remote-desktop mode="status":
+remote-desktop mode="google":
     sudo /usr/local/sbin/remote-desktop "{{mode}}"
 
 

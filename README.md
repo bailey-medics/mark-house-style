@@ -90,7 +90,7 @@ otherwise. Switching on again restarts that clock. A desktop in use stays
 on: when the clock runs out it waits for the time that is left since the
 last use. A long job nobody touches counts as unused.
 
-- **`just -g rdp google`** - Chrome Remote Desktop. It works in a browser through
+- **`just -g rdp`** - Chrome Remote Desktop, the default. It works in a browser through
   most filters, but gives one window, so two screens means stretching it.
 - **`just -g rdp windows`** - RDP through a Microsoft dev tunnel, with true full
   screen on each display in Windows App. On the Mac, run
