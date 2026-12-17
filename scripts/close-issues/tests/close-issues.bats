@@ -259,6 +259,25 @@ calls_matching() {
     [ "$(calls_matching 'issue close')" -eq 0 ]
 }
 
+@test "an issue already closed is ticked, linked and moved, but not closed again" {
+    pull_request 326 MERGED
+    # GitHub closes an issue itself when the pull request's closing link merges.
+    issue_291 "${CHECKLIST}" '.state = "CLOSED"'
+
+    run bash "${SCRIPT}" close 291 326 --tick 1
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"appended=yes"* ]]
+    [[ "${output}" == *"ticked=1"* ]]
+    [[ "${output}" == *"board=Delivery: moved to Done"* ]]
+    [[ "${output}" == *"closed=already"* ]]
+
+    grep -qx -- '- \[x\] The first thing' "${STUB}/edited-body.md"
+    tail -n 1 "${STUB}/edited-body.md" | grep -q '^Done in #326'
+    [ "$(calls_matching 'item-edit')" -eq 1 ]
+    [ "$(calls_matching 'issue close')" -eq 0 ]
+    [ "$(calls_matching 'issue reopen')" -eq 0 ]
+}
+
 @test "a box inside a code block is not counted or ticked" {
     pull_request 326 MERGED
     issue_291 '```markdown

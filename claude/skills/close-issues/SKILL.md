@@ -1,6 +1,6 @@
 ---
 name: close-issues
-description: "Close out the issues a merged pull request finished: tick the checklist boxes it can confirm, add a line to the end of each issue's description linking the pull request, move each issue to Done on its boards, and close it"
+description: "Close out the issues a merged pull request finished: tick the checklist boxes it can confirm, add a line to the end of each issue's description linking the pull request, move each issue to Done on its boards, and close it if it is still open"
 argument-hint: "[pull request number]"
 allowed-tools: Bash(~/github/mark-house-style/scripts/close-issues/close-issues.sh:*), Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git fetch:*), Bash(git rev-parse:*), Bash(git -C *), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Bash(gh issue view:*), Bash(gh run view:*), Bash(gh run list:*)
 disallowed-tools: Bash(gh issue comment:*), Bash(gh pr comment:*), Bash(gh issue edit:*), Bash(gh issue close:*), Bash(gh issue reopen:*), Bash(gh project:*), Bash(gh api:*), Bash(gh pr merge:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh stack merge:*), Bash(git commit:*), Bash(git push:*), Bash(git rebase:*), Bash(git reset:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge, mcp__github__add_issue_comment
@@ -22,7 +22,12 @@ For each issue the pull request finished, it:
    in #326, merged on 15 December 2026 as `71c3ceb…`", under a `## Done`
    heading;
 3. **moves the issue to Done** on every project board it sits on;
-4. **closes it as completed.**
+4. **closes it as completed**, unless it is closed already.
+
+**An issue already closed still gets steps 1 to 3.** GitHub closes an
+issue itself when a pull request with a closing link to it merges, and
+leaves its checklist unticked and its card where it was. So a closed
+issue is closed out like an open one: only the closing is skipped.
 
 **It never comments on an issue.** The outcome goes at the end of the
 description, where the next reader looks first. **It never merges
@@ -85,8 +90,12 @@ repository. Anything else is an error: stop and ask what was meant.
    - **Ask when it is not plain**, with the question dialog: more than
      one issue could be meant, or none is named. List the candidates,
      with your recommendation first, and allow more than one.
-   - **An issue already closed is skipped**, unless the person names it.
-     The script would leave it closed and add only what is missing.
+   - **An issue already closed is not skipped.** Whether an issue was
+     finished by the pull request is decided as for an open one, by the
+     rules above. Its state does not change that: GitHub closes the
+     issue a closing link names as soon as the pull request merges, so
+     the issue the work was for is often closed already. Steps 3 and 4
+     still run for it, and the script leaves it closed.
 
 3. **Confirm each box of the checklist.**
 
@@ -152,7 +161,8 @@ dashes, and no mention of AI authorship.
 ## When it is done
 
 Reply with each issue closed out: its number, the boxes ticked and any
-left unticked, the boards it moved on, and that it is closed. Name any
+left unticked, the boards it moved on, and that it is closed, or that
+it was closed already (`closed=already`). Name any
 issue left open, and why. Finish with the `## TL;DR` the person's working
 instructions ask for.
 

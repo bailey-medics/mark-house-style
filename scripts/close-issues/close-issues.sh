@@ -2,8 +2,9 @@
 # Closes out the issues a merged pull request finished: ticks the boxes of
 # their checklists that the caller confirmed, adds a line to the end of
 # each issue's description linking the pull request, moves the issue to
-# Done on every project board it sits on, and closes it as completed.
-# /close-issues runs it; it decides which boxes are confirmed, and asks
+# Done on every project board it sits on, and closes it as completed. An
+# issue already closed, as GitHub closes one a closing link names, gets
+# all of that but the closing, and stays closed. /close-issues runs it; it decides which boxes are confirmed, and asks
 # the person about the rest.
 #
 # Usage:
