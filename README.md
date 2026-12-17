@@ -44,7 +44,10 @@ just -g turva-link
 That copies the Turva rules in `projects/turva/rules/` into `.claude/rules`,
 read-only, adds a session-start hook that refreshes the copies,
 writes a git-ignored `CLAUDE.local.md` importing Turva's `AGENTS.md`, and
-points the tab-topic and notification hooks at the scripts here.
+puts the tab-topic and notification hooks, pointed at the scripts here, in
+`.claude/settings.local.json`. Turva commits its own `.claude/settings.json`,
+so nothing personal goes there: an older worktree's untracked copy is moved
+into `settings.local.json` the first time this runs.
 
 ## Layout
 

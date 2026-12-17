@@ -53,31 +53,100 @@ if [ "$(cat CLAUDE.local.md 2>/dev/null)" != "@AGENTS.md" ]; then
     say "CLAUDE.local.md written"
 fi
 
-# The hooks now run the copies here, so they work on any branch.
-if [ -f .claude/settings.json ]; then
-    python3 - .claude/settings.json "${house}" "${quiet}" <<'PY'
-import json, pathlib, sys
+# The hooks, and the rules that keep a merge a person's, go in
+# .claude/settings.local.json, which Turva's git ignores. Turva commits
+# .claude/settings.json since 16 December 2026, for its attribution
+# settings, so personal settings kept there were replaced whenever a
+# worktree moved onto main, and would be committed with the next unit.
+# A settings.json that git does not track yet is the old personal file:
+# its settings move across, so a hook never runs twice.
+python3 - "${house}" "${quiet}" <<'PY'
+import json, pathlib, subprocess, sys
 
-path = pathlib.Path(sys.argv[1])
-house, quiet = sys.argv[2], sys.argv[3]
-text = path.read_text()
-text = (text
-    .replace("$CLAUDE_PROJECT_DIR/s/notification/notification.sh", f"{house}/scripts/notification/notification.sh")
-    .replace("$CLAUDE_PROJECT_DIR/.claude/hooks/tab-topic.sh", f"{house}/claude/hooks/tab-topic.sh"))
+house, quiet = sys.argv[1], sys.argv[2]
+local = pathlib.Path(".claude/settings.local.json")
+shared = pathlib.Path(".claude/settings.json")
+banner = f"{house}/scripts/notification/notification.sh"
+topic = f"{house}/claude/hooks/tab-topic.sh"
 
-# Refresh the rule copies at the start of every session.
-settings = json.loads(text)
-refresh = f"{house}/scripts/turva-link.sh --quiet"
-groups = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
-if not any(h.get("command") == refresh for g in groups for h in g.get("hooks", [])):
-    groups.insert(0, {"hooks": [{"type": "command", "command": refresh, "timeout": 15}]})
+# (event, matcher, command, timeout, async), in the order they are added.
+HOOKS = [
+    ("SessionStart", None, f"{house}/scripts/turva-link.sh --quiet", 15, False),
+    ("SessionStart", None, f"{topic} reset", 5, False),
+    ("UserPromptSubmit", None, f"{topic} prompt", 90, True),
+    ("Stop", None, banner, 15, False),
+    ("PreToolUse", "AskUserQuestion", f"{banner} needs-input", 15, True),
+    ("Notification", "permission_prompt", f"{banner} needs-input", 15, True),
+]
+DENY = [
+    "Bash(gh pr merge:*)",
+    "Bash(gh stack merge:*)",
+    "mcp__github__merge_pull_request",
+    "mcp__github__enable_pr_auto_merge",
+]
+OLD = {
+    "$CLAUDE_PROJECT_DIR/s/notification/notification.sh": banner,
+    "$CLAUDE_PROJECT_DIR/.claude/hooks/tab-topic.sh": topic,
+}
+
+
+def read(path: pathlib.Path) -> dict:
+    if not path.exists():
+        return {}
+    text = path.read_text()
+    for old, now in OLD.items():
+        text = text.replace(old, now)
+    return json.loads(text) if text.strip() else {}
+
+
+def merge(into: dict, other: dict) -> None:
+    """Add what other holds and into lacks: list items, hook groups, keys."""
+    for key, value in other.items():
+        if key not in into:
+            into[key] = value
+        elif isinstance(value, dict) and isinstance(into[key], dict):
+            merge(into[key], value)
+        elif isinstance(value, list) and isinstance(into[key], list):
+            into[key].extend(item for item in value if item not in into[key])
+
+
+settings = read(local)
+before = json.dumps(settings, indent=2) + "\n" if local.exists() else None
+tracked = subprocess.run(
+    ["git", "ls-files", "--error-unmatch", str(shared)], capture_output=True
+).returncode == 0
+moved = shared.exists() and not tracked
+if moved:
+    merge(settings, read(shared))
+
+hooks = settings.setdefault("hooks", {})
+for event, matcher, command, timeout, run_async in HOOKS:
+    groups = hooks.setdefault(event, [])
+    if any(h.get("command") == command for g in groups for h in g.get("hooks", [])):
+        continue
+    hook = {"type": "command", "command": command, "timeout": timeout}
+    if run_async:
+        hook["async"] = True
+    group = {"hooks": [hook]}
+    if matcher:
+        group = {"matcher": matcher, **group}
+    if event == "SessionStart" and command.endswith("turva-link.sh --quiet"):
+        groups.insert(0, group)
+    else:
+        groups.append(group)
+
+deny = settings.setdefault("permissions", {}).setdefault("deny", [])
+deny.extend(rule for rule in DENY if rule not in deny)
+
 new = json.dumps(settings, indent=2) + "\n"
-
-if new != path.read_text():
-    path.write_text(new)
+if new != before:
+    local.write_text(new)
     if not quiet:
-        print(f"{path}: hooks now run from {house}")
+        print(f"{local}: hooks run from {house}")
+if moved:
+    shared.unlink()
+    if not quiet:
+        print(f"{shared} moved into {local}")
 PY
-fi
 
 say "✓ ${folder} now uses mark-house-style."
