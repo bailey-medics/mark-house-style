@@ -71,6 +71,17 @@ SH
 #!/usr/bin/env bash
 echo "DISPLAY=${DISPLAY} setsid $*" >> "${LOG}"
 SH
+    # Chrome's windows on the remote desktop, the last the one most recently shown.
+    export FAKE_WINDOWS="1001
+2002"
+    cat > "${BIN}/xdotool" <<'SH'
+#!/usr/bin/env bash
+if [ "${1}" = "search" ]; then
+    [ -n "${FAKE_WINDOWS}" ] && printf '%s\n' "${FAKE_WINDOWS}"
+    exit 0
+fi
+echo "DISPLAY=${DISPLAY} xdotool $*" >> "${LOG}"
+SH
     chmod +x "${BIN}"/*
     export PATH="${BIN}:${PATH}"
     cd "${CHECKOUT}"
@@ -276,4 +287,39 @@ LISTEN 0 511 127.0.0.1:6016 0.0.0.0:* users:(("node-MainThread",pid=202,fd=40))'
     [[ "${output}" == *"Start it with just rdp, then"* ]]
     [[ "${output}" == *"http://localhost:6016/?path=/story/safety-document-nodes--admonitions"* ]]
     ! grep -q 'setsid' "${LOG}"
+}
+
+@test "opens a story in the tab showing when asked, typing its address there" {
+    run "${SCRIPT}" --story form-radio-field--default dark --same-tab
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"in the tab showing"* ]]
+    grep -qx 'DISPLAY=:20 xdotool windowactivate --sync 2002 key --clearmodifiers ctrl+l type --delay 1 http://localhost:6016/?path=/story/form-radio-field--default&globals=colorScheme:dark' "${LOG}"
+    grep -qx 'DISPLAY=:20 xdotool key --clearmodifiers Return' "${LOG}"
+    ! grep -q 'setsid' "${LOG}"
+}
+
+@test "opens a new tab when asked for the tab showing but no Chrome window is showing" {
+    FAKE_WINDOWS="" run "${SCRIPT}" --story form-radio-field--default light --same-tab
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"No Chrome window is showing"* ]]
+    grep -qx 'DISPLAY=:20 setsid -f google-chrome http://localhost:6016/?path=/story/form-radio-field--default&globals=colorScheme:light' "${LOG}"
+    ! grep -q 'xdotool' "${LOG}"
+}
+
+@test "opens a new tab without being asked for the tab showing" {
+    run "${SCRIPT}" --story form-radio-field--default
+
+    [ "${status}" -eq 0 ]
+    grep -q 'setsid -f google-chrome' "${LOG}"
+    ! grep -q 'xdotool' "${LOG}"
+}
+
+@test "refuses an option after the colour scheme that is not --same-tab" {
+    run "${SCRIPT}" --story form-radio-field--default light --new-window
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"only option is --same-tab, not --new-window"* ]]
+    [ ! -s "${LOG}" ]
 }

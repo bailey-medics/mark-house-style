@@ -24,8 +24,14 @@
 # window, so pages gather in one window rather than stacking up windows.
 # With Chrome not yet running, it opens one window holding the page.
 #
-#   turva-open.sh [path]                            path defaults to /safety-files
-#   turva-open.sh --story <story id> [light|dark]   light by default
+# With --same-tab, a story opens in the tab already showing instead, so a
+# run of stories can be looked through one after another without a tab
+# for each. It types the address into that tab's address bar with
+# xdotool. Without xdotool, or with no Chrome window showing, it opens a
+# new tab as usual and says why.
+#
+#   turva-open.sh [path]                                         path defaults to /safety-files
+#   turva-open.sh --story <story id> [light|dark] [--same-tab]   light by default
 set -euo pipefail
 
 # Where to read each process's working folder. Tests point it elsewhere.
@@ -35,13 +41,34 @@ proc_root="${TURVA_OPEN_PROC:-/proc}"
 # its own X server; its command line names the display, and its
 # configuration folder names chrome_remote_desktop.
 open_on_desktop() {
-    local url="$1" display
+    local url="$1" same_tab="${2:-}" display window
 
     display="$(ps -eo args= | awk '/Xorg/ && /chrome_remote_desktop/ { for (i = 2; i <= NF; i++) if ($i ~ /^:[0-9]+$/) { print $i; exit } }')"
     if [ -z "${display}" ]; then
         echo "✗ Chrome Remote Desktop is off. Start it with just rdp, then run this again." >&2
         echo "  The address is ${url}" >&2
         exit 1
+    fi
+
+    if [ -n "${same_tab}" ]; then
+        if ! command -v xdotool >/dev/null 2>&1; then
+            echo "xdotool is not installed, so this opens a new tab. Install it with sudo apt install xdotool."
+        else
+            # The Chrome window most recently shown, and in it the tab showing.
+            window="$(DISPLAY="${display}" xdotool search --onlyvisible --class google-chrome 2>/dev/null | tail -n 1 || true)"
+            if [ -z "${window}" ]; then
+                echo "No Chrome window is showing, so this opens a new tab."
+            else
+                DISPLAY="${display}" xdotool windowactivate --sync "${window}" \
+                    key --clearmodifiers ctrl+l \
+                    type --delay 1 "${url}"
+                DISPLAY="${display}" xdotool key --clearmodifiers Return
+
+                echo "✓ Opened ${url} in the tab showing on the remote desktop."
+                echo "  See it at https://remotedesktop.google.com/access."
+                return 0
+            fi
+        fi
     fi
 
     DISPLAY="${display}" setsid -f google-chrome "${url}" >/dev/null 2>&1
@@ -75,10 +102,16 @@ storybook_port() {
 }
 
 mode="app"
+same_tab=""
 if [ "${1:-}" = "--story" ]; then
     mode="story"
     story="${2:-}"
     scheme="${3:-light}"
+    case "${4:-}" in
+        "") ;;
+        --same-tab) same_tab="yes" ;;
+        *) echo "✗ After the colour scheme, the only option is --same-tab, not ${4}." >&2; exit 1 ;;
+    esac
     if [ -z "${story}" ]; then
         echo "✗ Name a story, such as safety-document-nodes--admonitions. Storybook's index.json lists them." >&2
         exit 1
@@ -115,7 +148,7 @@ if [ "${mode}" = "story" ]; then
 
     # Storybook reads the colorScheme global from the address, and
     # .storybook/preview.tsx draws the story in that scheme.
-    open_on_desktop "http://localhost:${port}/?path=/story/${story}&globals=colorScheme:${scheme}"
+    open_on_desktop "http://localhost:${port}/?path=/story/${story}&globals=colorScheme:${scheme}" "${same_tab}"
     exit 0
 fi
 

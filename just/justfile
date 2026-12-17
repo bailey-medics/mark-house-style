@@ -89,6 +89,14 @@ turva-story story scheme="light":
     @"{{house}}"/projects/turva/open/turva-open.sh --story "$1" "$2"
 
 
+alias tosh := turva-story-here
+# Open one of this Turva worktree's Storybook stories in the tab already showing on the remote desktop, to look through stories one after another
+[no-cd]
+[positional-arguments]
+turva-story-here story scheme="light":
+    @"{{house}}"/projects/turva/open/turva-open.sh --story "$1" "$2" --same-tab
+
+
 alias tot := turva-open-test
 # Run turva-open's tests
 [no-cd]
