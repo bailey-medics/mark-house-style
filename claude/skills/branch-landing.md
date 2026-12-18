@@ -233,8 +233,6 @@ review. A reviewer accepts or returns it from the review page.
 
 Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md)
 
-Walk through: the plan's [Human walk through](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md#human-walk-through), about 5 minutes. **Human result:** not run.
-
 ## Needs you
 
 ### Your call
@@ -270,12 +268,8 @@ nothing under it is left out, so a quiet pull request is the opening and
 - **Two or three sentences on what is true now**, in the terms
   `landing.md` sets out for an opening, then the plan link, when there is
   a plan, pinned to the head commit as `landing.md` says.
-- **The walk through is one line**, linking the plan's `## Human walk
-  through` at the same commit, with its time and the human result: not
-  run, or what the person reported. The steps live in the plan alone.
-  Where there is no plan, write the steps here, numbered, with what to
-  expect, and the human result. Leave the line out when nothing a person
-  sees or does changes.
+- **No walk through, and no human result.** The plan's `## Human walk
+  through` holds both, and the plan link reaches it.
 - **A "Merge only after" list**, when there is a wait, goes straight
   after the opening, as `landing.md` sets out.
 - **Rewrite the opening on every run**, so it covers every unit.
