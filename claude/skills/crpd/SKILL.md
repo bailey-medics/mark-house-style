@@ -512,10 +512,10 @@ as they do on a stack.
    out.
 
 8. **Write the title and the description, and post them**, as "The
-   title" and "The description" in `branch-landing.md` set out. Add this
-   unit's section under `## Units`, rewrite the opening so it covers
-   every unit, and pin the plan link to the `head=` commit that
-   `unit-submit` printed. Post it all in one `gh pr edit`, with an
+   title" and "The description" in `branch-landing.md` set out. Rewrite
+   the whole description, keeping the live body's bullets that are still
+   true and adding this unit's, and pin the plan link to the `head=`
+   commit that `unit-submit` printed. Post it all in one `gh pr edit`, with an
    `--attach` for each new image. When the body carries
    `<!-- crp:pr-condensed -->`, follow "After /pr-condense" in
    `landing.md` instead.

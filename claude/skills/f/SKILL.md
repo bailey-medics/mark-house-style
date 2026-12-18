@@ -503,8 +503,8 @@ the recipes and the description follow.
     `just unit-files <n> p`, fix the code, run the targeted tests, then
     `just unit-amend <n>` and `just unit-submit`. Fix the code, not the
     test, and stop after two attempts.
-  - **Say what was fixed in that unit's section**, under
-    `### Decisions to check`.
+  - **Say what was fixed** as one line in the description's
+    `## Settled`, naming the unit, as `branch-landing.md` sets out.
 
 - **`/crpd` reviews each unit before committing it**, as in a pull
   request run, so a plan's own review step is ticked with a note rather

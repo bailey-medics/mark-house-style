@@ -199,6 +199,12 @@ before its push. These differences hold:
 - **The report is the description**, not a reply in the chat. Besides
   the findings, one bullet in the unit's risks says what the review
   rendered, at which widths and schemes, or why nothing needed it.
+- **On one pull request per piece of work**, the description has no
+  section per unit. "What happened to the other sections", in
+  `branch-landing.md`, says where each of these goes instead: a fixed
+  finding in `## Settled`, a Question in `### Your call`, a finding not
+  fixed in `### Open risks`, and what was rendered nowhere, unless
+  something could not be.
 - **Never ask about a finding mid-run.** The review exists so a run can
   land a unit it has looked at hard without anyone at the keyboard.
 
@@ -242,8 +248,9 @@ changes in two small ways only.
 2. **Change the notes exactly as the skill says to change the body**:
    add or rewrite the units' sections, rewrite the opening, pin the plan
    link, keep, retake or remove screenshots and number them again, and
-   note CI fixes under a unit's `### Decisions to check`. Edit the file
-   in place.
+   note CI fixes under a unit's `### Decisions to check`, or, on one
+   pull request per piece of work, where `branch-landing.md` puts them.
+   Edit the file in place.
 
    **A new screenshot is never uploaded.** Copy it into the folder beside
    the notes, and reference it there:
@@ -272,7 +279,10 @@ again. Do not suggest it in the reply: a run that worked still replies
 
 ## Write the title and the body
 
-**The title takes the form the mode's file sets out.**
+**The title takes the form the mode's file sets out.** On one pull
+request per piece of work, `branch-landing.md` also sets out the body's
+shape, which replaces the sections below. The writing rules below still
+hold.
 
 **The reader is the person who ran the overnight stack, reading the
 next morning, probably on a phone, deciding in twenty seconds whether

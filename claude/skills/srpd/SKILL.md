@@ -206,13 +206,13 @@ unit, the skill is `/arpd <n>`.
    sets out. A refused push stops the run.
 
 8. **Bring the description up to date**, as `/arpd` does in its step 8,
-   for **every unit the run touched**: rewrite each one's section as the
-   unit now is, keep, retake or remove its screenshots, and rewrite its
-   `### Decisions to check`. Rewrite the opening, pin the plan link to the
-   `head=` commit `unit-submit` printed, and leave every other unit's
-   section word for word. A new unit gets its own section, as `/crpd` writes
-   one, with a `### Decisions to check` bullet saying the person chose a
-   new unit for it. Post it in one `gh pr edit`. When the body
+   for **every unit the run touched**: rewrite the whole description as
+   "The description" in `branch-landing.md` sets out, keeping the live
+   body's bullets that are still true, adding the review's findings for
+   each touched unit, and keeping, retaking or removing screenshots. A new
+   unit gets one line in `## Settled` saying the person chose a new unit
+   for it. Pin the plan link to the `head=` commit `unit-submit` printed,
+   and post it in one `gh pr edit`. When the body
    carries `<!-- crp:pr-condensed -->`, follow "After /pr-condense" in
    `landing.md` instead. Take the pull request out of draft only if
    `ready` was given.

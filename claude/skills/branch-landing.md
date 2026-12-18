@@ -9,8 +9,7 @@ request with the first one. `/arpd` folds work into a unit already there.
 `/srpd` sorts work into the units that wrote its lines, and adds a unit
 only when the person chooses "A new unit at the end" in its dialog. The
 reviewers then test and merge the whole piece of work once, while each
-unit stays visible as its own commit and its own section of the
-description.
+unit stays visible as its own commit.
 
 This file holds what is particular to that: the recipes, force-pushing,
 the checks, the push, how a unit is read, the title and the shape of the
@@ -184,12 +183,13 @@ just unit-files <n> p
 ```
 
 Read the patch, not just the file list: the decisions and risks the
-unit's section asks for are visible only in the change itself.
+description asks for are visible only in the change itself.
 
-**Then read the rest of the branch, for the opening.** `just unit-log`
-lists every unit, and the description's own sections say what each does.
-The opening covers the whole piece of work, so it is rewritten on every
-run; the other units' sections are not.
+**Then read the rest of the branch, and the live description.**
+`just unit-log` lists every unit and its commit subject. The live body's
+bullets say what is already decided and what is still open, and the
+run keeps the ones that are still true, as "Every run rewrites the whole
+description" below sets out.
 
 ## The title
 
@@ -216,12 +216,16 @@ marked `<!-- crp:pr-condensed -->`, and this shape lives in the author's
 notes instead, a git-ignored file in the main checkout. "After
 /pr-condense" in `landing.md` says how a run finds and changes them.
 
-**One description covers the whole branch: an opening for the reviewers,
-then one collapsed section per unit.** This shape replaces the one
-`landing.md` gives for a stacked pull request, an opening then
-level-two sections. Every other writing rule in `landing.md` holds in
-every part of it: the sentences, the bullets, the names, the punctuation,
-writing for a dyslexic reader, and the scoring.
+**One description covers the whole branch, and it is written to be
+triaged, not read through.** The person who ran the work reads it to find
+what needs them: a choice they would make differently, a risk still open,
+a quick decision of theirs with a cost they may not have weighed. So it
+leads with those, and everything they already know shrinks to a line.
+This shape replaces the one `landing.md` gives for a stacked pull
+request, and its `## Decisions to check`, `## Risks` and `## What has
+changed`. Every other writing rule in `landing.md` holds: the sentences,
+the bullets, the names, the punctuation, writing for a dyslexic reader,
+and the scoring.
 
 ```markdown
 Suppliers can now upload a safety document, read it back, and send it for
@@ -229,97 +233,130 @@ review. A reviewer accepts or returns it from the review page.
 
 Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md)
 
-## Human live-test script
+Walk through: the plan's [Human walk through](https://github.com/turva-uk/turva/blob/<head commit>/plans/2026-12-04-supplier-ingestion-plan.md#human-walk-through), about 5 minutes. **Human result:** not run.
 
-**Time:** about 5 minutes.
+## Needs you
 
-1. Sign in as the demo supplier, and open **Upload a document**.
-2. Upload `demo/sample.pdf`. Expect it listed as "Waiting for review".
-3. Sign in as the demo reviewer, open it, and press **Accept**.
+### Your call
 
-**Human result:** Not run.
+- **A returned document keeps its old file name.** The plan was silent. A
+  new name would break the link in the reviewer's email. My reading. (Unit 2.)
 
-## Units
+### Worth a second look
 
-<details>
-<summary><strong>Unit 1: Supplier: store an uploaded document</strong></summary>
+- **You chose a 10 MB upload limit.** Two of the sample DCB0129s are over
+  it. 25 MB would take them. (Unit 1.)
 
-### Decisions to check
+### Open risks
 
-- **...**
+- **The review page was not rendered at 200% zoom.** Storybook was down.
+  (Unit 3.)
 
-### Risks
+## Settled
 
-- **...**
-
-### What has changed
-
-- **...**
-
-</details>
-
-<details>
-<summary><strong>Unit 2: Supplier: show the upload back</strong></summary>
-
-...
-
-</details>
+- **Upload accepts `.pdf` and `.docx` only.** (Unit 1.)
+- **`test_returns_a_document_once` changed on purpose**, for the new
+  status. (Unit 2.)
 
 <!-- crp:pr-summary -->
 ```
 
+There are no `<details>` blocks and no section per unit. A heading with
+nothing under it is left out, so a quiet pull request is the opening and
+`## Settled` alone.
+
 ### The opening
 
-- **About 250 words, for the reviewers**, who test and merge the whole
-  branch once. Two or three sentences on what is true now, in the terms
+- **Two or three sentences on what is true now**, in the terms
   `landing.md` sets out for an opening, then the plan link, when there is
   a plan, pinned to the head commit as `landing.md` says.
-- **A short human test script**: numbered steps a person can follow in
-  the running app, each with what to expect, when the change can be seen
-  or used. **Use the heading and the fields of the repository's own pull
-  request template where it has one**, such as Turva's
-  `## Human live-test script` with its time, set-up and human result, and
-  a plain `## How to test it` where it has none. Record the human result
-  as not run: only a person can run it. Leave the script out when nothing
-  a person sees or does changes, and say so in one line instead.
+- **The walk through is one line**, linking the plan's `## Human walk
+  through` at the same commit, with its time and the human result: not
+  run, or what the person reported. The steps live in the plan alone.
+  Where there is no plan, write the steps here, numbered, with what to
+  expect, and the human result. Leave the line out when nothing a person
+  sees or does changes.
 - **A "Merge only after" list**, when there is a wait, goes straight
-  after the opening paragraph, as `landing.md` sets out.
-- **Rewrite the opening on every run**, so it always covers every unit.
+  after the opening, as `landing.md` sets out.
+- **Rewrite the opening on every run**, so it covers every unit.
 
-### One section per unit
+### Needs you
 
-- **Under `## Units`, in commit order, one `<details>` block each**, with
-  `<summary><strong>Unit <n>: <commit subject></strong></summary>`. `n` is
-  the number `just unit-log` gives.
-- **Inside, the sections `landing.md` sets out, one level down**:
-  `### Decisions to check` when there were any, `### Risks` and
-  `### What has changed` always, `### Screenshots` when the unit changes
-  what a person sees, and `### New Storybook components` when it adds
-  one, with each component under its own `####` heading.
-- **Leave a blank line after `<summary>` and before `</details>`.**
-  GitHub renders the Markdown inside only with them.
-- **`/crpd` adds the new unit's section. `/arpd` rewrites only the
-  section of the unit it amended**, from that unit's patch as it now is.
-  Every other unit's section is left word for word, with its uploaded
-  image links.
+Three headings, in this order. Each bullet ends with the unit it belongs
+to, such as "(Unit 2.)", so the person can fix it with `/arpd 2`.
+
+- **`### Your call`**: everything the person has not yet decided.
+  - every choice made where the plan or the person was silent, with the
+    other choice and why, marked `my reading` or `a guess`;
+  - every departure from the plan, opening "Departed from the plan:";
+  - every open question, and every review finding that is a Question;
+  - any change to `SAFETY.md`, naming the hazard, because a Clinical
+    Safety Officer decides it.
+- **`### Worth a second look`**: decisions the person made, often
+  quickly, where you can see a cost they may not have weighed. One
+  bullet each: what they chose, the cost, and the other choice. **Only
+  where you would push back**: this is not a recap of their decisions,
+  and it is usually empty.
+- **`### Open risks`**: only what is not closed.
+  - a state not tested, or not seen in a browser, and why;
+  - a gate or test that could not run;
+  - a review finding not fixed after two attempts, marked "Not fixed";
+  - a security, data or patient-safety concern;
+  - a known gap the work leaves for later, with its issue when there is
+    one.
+
+  Never a risk that a test or a render closed, and never a line saying
+  a file did not need to change, such as `SAFETY.md`: the person assumes
+  no change when none is mentioned.
+
+### Settled
+
+- **One line for each thing already decided**: what the person chose
+  when the work was discussed or in the walk through, what the plan
+  records, a review fix proved by a test, and a test changed on purpose
+  because what is correct changed. A bold lead and the unit, with no
+  reason: the plan's `## Decisions` holds the reasons.
+- **A review fix names the test that failed before it.**
+- **When the person answers a "Your call" or "Worth a second look"
+  bullet, move it here as one line.** When a fix closes an open risk,
+  take the risk out.
+
+### What happened to the other sections
+
+Where `landing.md`, `/crpd`, `/arpd`, `/srpd` or `/f` say to write into
+a section this shape no longer has, put it here instead:
+
+- **`Decisions to check`**: under `### Your call`, or `## Settled` when
+  the person already decided it.
+- **`Risks`**: under `### Open risks`, only while it is still open.
+- **`What has changed`**: nowhere. The opening, the commits and the diff
+  carry it.
+- **What the review rendered**: nowhere, unless something could not be
+  rendered. Then it is an open risk.
+- **A CI fix**: one line in `## Settled`, naming the unit it was fixed in.
+- **"A new unit at the end"**, chosen in `/srpd`: one line in
+  `## Settled`.
+
+### Every run rewrites the whole description
+
+There is no section that belongs to one unit, so `/crpd`, `/arpd` and
+`/srpd` each rewrite the whole description from the branch as it now is.
+Keep every bullet from the live body that is still true, add this run's,
+and take out the ones it made untrue or answered.
 
 ### Screenshots
 
-- **Numbered through the whole description**, from 1, across every
-  unit's section, so "screenshot 7" means one picture. When a section
-  gains or loses one, number them all again.
+- **Last, under `## Screenshots`**, when the work changes what a person
+  sees: pages in light mode only, numbered from 1, each with one line
+  above it saying what it shows. New Storybook components follow under
+  `## New Storybook components`, in light and dark, as `landing.md` sets
+  out, carrying on the numbering.
+- **Show only what someone should look at**: one picture of each changed
+  page or state, not every width.
 - **Attach only the new images** with `--attach`, as `landing.md` sets
   out. An image already uploaded keeps its link.
 - **Taken with the repository's render command**, where it names one, as
   `landing.md` sets out.
-
-### Length
-
-Keep each unit's section to what a reviewer needs, but do not stop a run
-for the body's length alone. GitHub's documented limit is 65,536
-characters, yet it has taken a body of 73,809 characters, so post it and
-let GitHub decide. **If GitHub refuses the edit, stop and report it**,
-with the body's length, rather than cut a unit's section short.
 
 ## Draft and ready
 

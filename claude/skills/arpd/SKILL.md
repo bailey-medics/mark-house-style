@@ -384,19 +384,17 @@ to. Nothing else.
    `gh pr view <number> --json title,body -q .body`, and let "Check you
    are not overwriting a human" decide whether it may be rewritten. Then:
 
-   - **Rewrite unit `n`'s section** from `just unit-files <n> p`, as the
-     unit now is, not the story of its edits. Keep each screenshot that
-     still shows it, retake the ones the amend changed, and take out the
-     ones that no longer match.
-   - **When the message was reworded**, change the section's summary to
-     the new subject.
-   - **Rewrite unit `n`'s `### Decisions to check` from the review as
-     well**: keep the earlier findings that still hold, add this
-     review's, and take out those the amend made untrue.
+   - **Rewrite the whole description**, as "The description" in
+     `branch-landing.md` sets out, from `just unit-files <n> p` as the
+     unit now is, not the story of its edits.
+   - **Keep the live body's bullets that are still true**, for every
+     unit, add this review's findings for unit `n`, and take out those
+     the amend made untrue or the person answered.
+   - **Keep each screenshot that still shows the work**, retake the ones
+     the amend changed, take out the ones that no longer match, and
+     number them again.
    - **Rewrite the opening** so it is true of every unit, and pin the plan
      link to the `head=` commit that `unit-submit` printed.
-   - **Leave every other unit's section word for word**, then number the
-     screenshots through the whole description again.
    - **Keep the title** unless it no longer says what the branch does.
 
    Post it in one `gh pr edit`, with an `--attach` for each new image.
@@ -414,9 +412,9 @@ to. Nothing else.
       whose own change fails, with `just unit-files <m> p`, fix the code,
       run the targeted tests, then `just unit-amend <m>` and
       `just unit-submit`.
-    - **Note each fix in that unit's `### Decisions to check`**, naming
-      unit `n` as the cause, and rewrite that unit's section the same way
-      as step 8.
+    - **Note each fix as one line in `## Settled`**, naming the unit it
+      was fixed in and unit `n` as the cause, and rewrite the description
+      the same way as step 8.
 
     Two attempts at each failure, then stop and report it. Fix the code,
     not the test.

@@ -39,10 +39,16 @@ what is particular to Turva.
   tests still need the dev stack: start it with `./s/up -d` rather than
   skip them.
 - **The commit message** adds a body when the why is not obvious from
-  the subject, and says there whether `SAFETY.md` needed changing.
-- **Each unit's `### Risks` section** says whether `SAFETY.md`
-  changed and why, or why it did not need to, because Turva is
-  safety-critical by consequence. It names any gate that could not run.
+  the subject.
+- **`SAFETY.md` is mentioned only when it changed**, in the commit
+  message and under the description's `### Your call`, naming the
+  hazard. Mark assumes no change when none is mentioned. The one
+  exception is the work `AGENTS.md` names, touching the risk matrix, the
+  audit trail, permissions or AI-generated safety content: there it asks
+  for the reason no change was needed, and that reason goes under
+  `### Your call` too, because a Clinical Safety Officer judges it.
+- **A gate that could not run** goes under the description's
+  `### Open risks`.
 - **No readability command**: the description is not scored.
 - **No other repositories**: a repository argument is an error here.
 - **A Clinical Safety Officer decides** any new or changed hazard in
