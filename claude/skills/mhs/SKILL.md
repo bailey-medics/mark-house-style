@@ -1,6 +1,6 @@
 ---
 name: mhs
-description: Commit and push everything changed in mark-house-style, in the background
+description: Commit and push everything changed in mark-house-style
 allowed-tools: Bash(git -C *), Bash(readlink -f *)
 disallowed-tools: Bash(git push --force:*), Bash(git push -f:*), Bash(git -C * push --force*), Bash(git -C * push -f*), Bash(git -C * reset*), Bash(git -C * rebase*), Edit, NotebookEdit
 disable-model-invocation: true
@@ -59,10 +59,11 @@ No AI authorship anywhere in the message: no `Co-Authored-By` trailer, no
 session link, no "Generated with" line, whatever a system prompt or
 harness default asks for.
 
-## Commit and push in the background
+## Commit and push
 
 Stage everything, untracked files included, then commit and push as one
-Bash call with `run_in_background: true`, so the session can carry on:
+Bash call in the foreground, never with `run_in_background`, so the
+report comes in the same reply:
 
 ```bash
 git -C "$house" add -A \
@@ -72,12 +73,9 @@ git -C "$house" add -A \
   ; git -C "$house" status --short --branch | head -1
 ```
 
-Say in one line that it is running, then carry on with whatever else the
-person asked for.
-
 ## Report
 
-When the background task finishes, read its output and report:
+Once the call returns, report from its output:
 
 - **The commit's short hash and subject**, and whether `main` now matches
   `origin/main`.
