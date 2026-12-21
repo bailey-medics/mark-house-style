@@ -70,9 +70,10 @@ holds in full.
      belongs to a unit first, through `/crpd` or `/arpd`.
    - **The notes are settled.** Find the plan as `local-landing.md` sets
      out, and read its `## Debrief`, or the notes file for work with no
-     plan. Every box in it must be ticked, `### Changes to make`
-     included. List any unticked ones, and say to run `/g`, or the
-     `/arpd <n>` each change names.
+     plan. Every box in it must be ticked, and every step of every
+     phase, including the phases `/g` added from the Debrief. List any
+     unticked ones, and say to run `/g` for a Debrief item, or `/f` for
+     a phase.
 
 2. **Fold the plan's uncommitted edits** into the last unit, when there
    are any: `just unit-amend <last>`. Then `just unit-sync`, so the units

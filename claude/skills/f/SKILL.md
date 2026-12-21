@@ -540,6 +540,10 @@ rules are in `local-landing.md`, beside `/crpd`.
   in a one pull request run, since its work is already public.
 - **Finish each unit with `/crpd`**, with no `draft`, since there is no
   pull request to keep in draft.
+- **A phase that says "Changes unit `n`"**, as a phase `/g` adds from
+  the Debrief can, is finished with `/arpd <n>` instead, which folds it
+  into that unit and replays the units above it. A unit is one commit,
+  so a change to it never lands as a new one.
 - **Screenshots go where `/crpd` puts them**: take them into the
   scratchpad as usual, and `/crpd` copies the ones the Debrief shows into
   `plans/screenshots/`.
@@ -551,8 +555,9 @@ rules are in `local-landing.md`, beside `/crpd`.
 - **The report lists the units** that `just unit-log` prints, says
   plainly that the work is on this machine only, with nothing pushed and
   nothing merged, gives the plan's path for its `## Debrief`, and names
-  the next steps in order: `/g` on the plan, any `/arpd <n>` runs it
-  lists under `### Changes to make`, then `/publish`.
+  the next steps in order: `/g` on the plan, then `/f` again if `/g`
+  added phases, and `/g` once more on their Debrief items, then
+  `/publish`.
 
 ## Straight to `main`
 

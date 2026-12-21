@@ -443,10 +443,10 @@ is first, as "Which kind of branch it is" in `local-landing.md` sets out.
   - **Before the amend in step 6, rewrite the Debrief**, as "The
     Debrief", "Screenshots" and "Committing the Debrief" in
     `local-landing.md` set out, so the amend folds it into unit `n` with
-    the rest of the work. **Tick each box under `### Changes to make`
-    that this run's change makes**, with the date, as "Changed in
-    `/arpd`, <date>.". For work with no plan, write the notes file
-    instead.
+    the rest of the work. **When the run builds a plan phase that
+    changes unit `n`**, as `/f` does with a phase `/g` added from the
+    Debrief, tick its steps as `/f` would. For work with no plan, write
+    the notes file instead.
   - **Step 7 is `just unit-sync`**, never `just unit-submit`.
   - **Steps 8 to 10 are skipped**: there is no description to post, no
     draft to change and no CI to watch.

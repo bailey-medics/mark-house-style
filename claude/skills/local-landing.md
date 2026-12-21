@@ -87,8 +87,6 @@ Built on `feature/supplier-upload-read-and-review`, units 1 to 4.
 
 - [ ] **Upload accepts `.pdf` and `.docx` only.** (Unit 1.)
 
-### Changes to make
-
 ### Screenshots
 
 1. The upload page, with a document chosen.
@@ -106,12 +104,12 @@ Built on `feature/supplier-upload-read-and-review`, units 1 to 4.
   review finding, a CI fix and the rest go.
 - **Every item opens with an unticked box**, `- [ ]`, and a bold lead,
   then a spaced hyphen and the detail, as an open question does. A box
-  is ticked only by `/g`, with Mark's answer beside it, or under
-  `### Changes to make` by the `/arpd` run that made the change.
-- **`### Changes to make` is written by `/g`**, not by a landing run:
-  one box for each answer where Mark wanted something changed, naming the
-  unit and the `/arpd <n>` to run. An `/arpd` run that makes one of them
-  ticks its box, with the date.
+  is ticked only by `/g`, with Mark's answer beside it.
+- **A change Mark asks for becomes a new phase of the plan**, which
+  `/g` writes, never a list in the Debrief. `/f` builds it like any
+  other phase: with `/arpd <n>` when the phase says it changes unit `n`,
+  otherwise with `/crpd` as a new unit. That run ticks the phase's
+  steps and writes its own items into the Debrief.
 - **Every run rewrites the whole Debrief**, as "Every run rewrites the
   whole description" sets out. Keep each item that is still true, with
   its tick and answer exactly as they are, add this run's, and take out
@@ -153,8 +151,9 @@ The Debrief records the run's tests and review, so it is written last.
   nothing.
 - **`/arpd <n>`** writes it before its own amend, so the edit goes into
   unit `n` with the rest of its work.
-- **Edits left uncommitted**, such as `/g`'s answers, are folded by the
-  next `/arpd <n>` into unit `n`, or by `/publish` into the last unit.
+- **Edits left uncommitted**, such as `/g`'s answers and the phases it
+  adds, go in with whichever run lands next: `/crpd` into its new unit,
+  `/arpd <n>` into unit `n`, or `/publish` into the last unit.
 
 This is how a plan's ticks already travel with the unit that made them.
 Folding every edit into the plan's own unit instead would replay every

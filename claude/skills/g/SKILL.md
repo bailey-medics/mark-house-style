@@ -166,8 +166,8 @@ first:
   question, asking which the person agrees with. A picked item is
   agreed. An item left unpicked gets a question of its own, asking what
   should change, with keeping it as built among the options.
-- **Never ask about a box under `### Changes to make`.** Those are work
-  to do, ticked by the `/arpd` run that does it.
+- **Never ask about a phase's steps.** A phase an earlier round added
+  is work to do, ticked by the run that builds it.
 
 ### Write the answers into the Debrief
 
@@ -183,22 +183,36 @@ After each round, before asking the next:
         December 2026.
   ```
 
-- **A disagreement is ticked too, with "Change:" and what to change**,
-  and gets an unticked box under `### Changes to make`, added if the
-  heading is not there yet, naming the unit and the `/arpd <n>` that
-  makes it:
+- **A disagreement is ticked too, with "Change:", what to change and
+  the phase that makes it.** The change becomes a new phase of the
+  plan, never a list in the Debrief, so `/f` can build it as it built
+  the rest. Add it after the last phase, before `## Human walk through`,
+  written as `/p` writes a phase: a heading saying what it changes, a
+  line naming the Debrief item it comes from, unticked steps, its tests
+  and its `SAFETY.md` step. Changes to the same unit share a phase.
+- **The phase says where it lands.** A change to what a unit already
+  does says "Changes unit `n`": a unit is one commit, folded into,
+  never added to, so `/f` lands it with `/arpd <n>`. Anything else says
+  "A new unit", and `/f` lands it with `/crpd`.
 
   ```markdown
-  ### Changes to make
+  - [x] **A returned document keeps its old file name.** - The plan was
+        silent. My reading. (Unit 2.) Change: give it a new name, in
+        Phase 5. Answered in `/g`, 21 December 2026.
 
-  - [ ] **Give a returned document a new file name.** - From "A returned
-        document keeps its old file name". (Unit 2.) Run `/arpd 2`.
+  ## Phase 5: a returned document gets a new file name
+
+  From the Debrief, 21 December 2026: "A returned document keeps its
+  old file name". Changes unit 2.
+
+  - [ ] Give a returned document a new file name, ...
   ```
 
 - **Never delete an item or an answer.** The Debrief is the record of
   what the person checked, and it is published with the plan.
-- **Leave the edit uncommitted.** The next `/arpd <n>` folds it into unit
-  `n`, or `/publish` folds it into the last unit.
+- **Leave the edit uncommitted.** The run that builds the first new
+  phase lands it with that phase, or `/publish` folds it into the last
+  unit.
 
 ### Finish the Debrief interview
 
@@ -206,7 +220,9 @@ When nothing is left to ask, report:
 
 - **The plan**, as a link.
 - **What was answered**, in a line, and what was changed in the Debrief.
-- **Each change to make**, as a numbered list, each with its unit and the
-  `/arpd <n>` to run.
-- **Whether `/publish` can start**: yes only when every box in the
-  Debrief is ticked, including every change to make.
+- **Each new phase**, as a numbered list, each with what it changes
+  and whether it changes a unit or adds one.
+- **What to run next**: `/f` when a phase was added, which builds it
+  and writes its own Debrief items, then `/g` again. Otherwise
+  `/publish`, which can start only when every box in the Debrief and in
+  every phase is ticked.
