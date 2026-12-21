@@ -42,13 +42,13 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 3: The local landing rules and the Debrief
 
-- [ ] Write `claude/skills/local-landing.md`, beside `branch-landing.md`, holding only what `local` changes. Everything in `branch-landing.md` holds unless this file says otherwise.
+- [x] Write `claude/skills/local-landing.md`, beside `branch-landing.md`, holding only what `local` changes. Everything in `branch-landing.md` holds unless this file says otherwise. Written on 21 December 2026, with a first section saying how to tell the three kinds of branch apart, and `landing.md` now names `local` beside the other answers.
 
   - **An unpublished branch is never pushed.** In place of "Push", a run runs `just unit-sync`, so the units stay on the latest `main`. There is no pull request to find, no title or description to post and no CI to watch.
   - **A published branch**, one with an open pull request, lands as branch mode does. When its body carries `<!-- crp:pr-condensed -->`, the description changes only as "After /pr-condense" in `landing.md` sets out, and the Debrief takes the place of the author's notes. A body still carrying `<!-- crp:pr-summary -->` is a branch opened before this mode, such as #361, #325 and #321: it lands exactly as branch mode does, described in full and with no Debrief, until `/pr-condense` is run on it.
   - **Force-pushing**, under `branch-landing.md`'s rule, applies only to a published branch, and only through `unit-submit`.
 
-- [ ] Write the Debrief's shape in `local-landing.md`. It is the description `branch-landing.md` sets out under "The description", moved into the plan as its last section, after `## Decisions`, with a tick box on every item in the style of `## Open questions`:
+- [x] Write the Debrief's shape in `local-landing.md`. It is the description `branch-landing.md` sets out under "The description", moved into the plan as its last section, after `## Decisions`, with a tick box on every item in the style of `## Open questions`:
 
   ```markdown
   ## Debrief
@@ -86,11 +86,13 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
   - **A heading with nothing under it is left out**, as in the description.
   - **The Debrief is published with the plan**, so it is written to the same rules as a description: no home details, nothing from `.private/`, and in Turva nothing that names Quill Medical.
 
-- [ ] Write the screenshot rules in `local-landing.md`. Screenshots are committed as `plans/screenshots/<plan slug>-<description>.png`, where the plan slug is the plan's file name without `.md` and the description is a few kebab-case words, and linked from the Debrief by the relative path `screenshots/<file>`, so the plan previews in VS Code and on GitHub alike. PNG, never JPEG: these are pictures of text and flat colour, which JPEG blurs. Pages in light mode only and new Storybook components in light and dark, numbered from 1, as `landing.md` sets out. A screenshot the run retakes overwrites its file, and one that no longer matches is deleted.
+  Done. The Debrief's opening line names the branch and its units only: the opener and the plan link belong to the posted description, which `/publish` writes.
 
-- [ ] Write how a Debrief change is committed. A run writes the Debrief and its screenshots after its unit has landed and its tests have run, because the Debrief records their results. It then folds them into the unit it has just landed, the last one, with `just unit-amend <last>`, which replays nothing. `/arpd <n>` writes the Debrief before its own amend, so the edits go into unit `n` with the rest of its work. This is how plan edits already travel with the unit that made them, and it keeps every fold from replaying the units above it over the same file. On a published branch, `unit-submit` pushes the fold.
+- [x] Write the screenshot rules in `local-landing.md`. Screenshots are committed as `plans/screenshots/<plan slug>-<description>.png`, where the plan slug is the plan's file name without `.md` and the description is a few kebab-case words, and linked from the Debrief by the relative path `screenshots/<file>`, so the plan previews in VS Code and on GitHub alike. PNG, never JPEG: these are pictures of text and flat colour, which JPEG blurs. Pages in light mode only and new Storybook components in light and dark, numbered from 1, as `landing.md` sets out. A screenshot the run retakes overwrites its file, and one that no longer matches is deleted.
 
-- [ ] Write the rule for work with no plan, as the first open question settles: the Debrief goes in the git-ignored `local/author-pr-descriptions/<branch>.md` in the main checkout, found as "After /pr-condense" in `landing.md` finds the author's notes, with the same check that the path is git-ignored. Its screenshots go in `local/author-pr-descriptions/<branch>/`, linked as `./<branch>/<file>`. Nothing in it is committed.
+- [x] Write how a Debrief change is committed. A run writes the Debrief and its screenshots after its unit has landed and its tests have run, because the Debrief records their results. It then folds them into the unit it has just landed, the last one, with `just unit-amend <last>`, which replays nothing. `/arpd <n>` writes the Debrief before its own amend, so the edits go into unit `n` with the rest of its work. This is how plan edits already travel with the unit that made them, and it keeps every fold from replaying the units above it over the same file. On a published branch, `unit-submit` pushes the fold.
+
+- [x] Write the rule for work with no plan, as the first open question settles: the Debrief goes in the git-ignored `local/author-pr-descriptions/<branch>.md` in the main checkout, found as "After /pr-condense" in `landing.md` finds the author's notes, with the same check that the path is git-ignored. Its screenshots go in `local/author-pr-descriptions/<branch>/`, linked as `./<branch>/<file>`. Nothing in it is committed. The file is named for the branch without `feature/`, as `local/author-pr-descriptions/<topic>.md`, so its screenshot folder needs no slash in its name.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 

@@ -11,6 +11,9 @@ the file for the way the repository lands work, which
 - **`branch`** - `branch-landing.md`, beside this file. A piece of work is
   one branch and one pull request, and each unit is one commit on it.
   `/crpd` adds a unit, and `/arpd` folds work into a unit already there.
+- **`local`** - `branch-landing.md`, then `local-landing.md`, beside this
+  file. The same branch and units, kept on this machine until `/publish`
+  pushes them, with the notes written into the plan's `## Debrief`.
 - **Any other answer** - the skill stops and reports it. A skill never
   runs another mode's steps for an answer it does not know.
 
