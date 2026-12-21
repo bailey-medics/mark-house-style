@@ -18,7 +18,7 @@ justfile imports the global one, and as `just -g stack-*` anywhere else.
 
 Works a plan document from top to bottom, landing each unit (unit quantity is
 discussed below) in the way its repository takes work. Built to run
-unattended for a long stretch. There are three kinds of run, and **the
+unattended for a long stretch. There are four kinds of run, and **the
 repository decides which, not the person typing `/f`**:
 
 - **A pull request run** lands each unit on its own stacked branch, with
@@ -31,6 +31,12 @@ repository decides which, not the person typing `/f`**:
   to test, with a commit and a section of its description for each unit.
   See "One pull request" below: where it differs from the rest of this
   file, it wins for that run.
+- **A local run** lands each unit as one commit on the piece of work's
+  one branch, as a one pull request run does, but pushes nothing and
+  opens no pull request. The next morning the work is on this machine,
+  with the plan's `## Debrief` for the human to check with `/g` and then
+  `/publish`. See "Kept local" below: where it differs from "One pull
+  request", it wins for that run.
 - **A main run** lands each unit as one commit straight to `main`,
   through `/cp`, with no branch and no pull request. It happens only
   where every repository the plan lands in takes direct commits to
@@ -134,7 +140,8 @@ at the keyboard. Nothing is built, synced or switched before it.
    GitHub's `main`, and prints `main` or `pr`. With nothing there about
    direct commits it prints `pr`. It prints `branch` when mark-house-style's
    `projects/<name>/rules/<name>.md` says the repository takes one pull
-   request per piece of work.
+   request per piece of work, and `local` when that file also says it
+   keeps each piece of work local until it is published.
 2. **Find every repository the plan's unticked steps land in**, and ask
    about each one the same way. Read the plan only for that here. If it
    is not in the checkout, which may be behind, read it with
@@ -148,6 +155,8 @@ at the keyboard. Nothing is built, synced or switched before it.
      requests: landing each unit with `/crpd draft`."
    - **All `branch`** - a one pull request run: "Turva takes one pull
      request: landing each unit with `/crpd draft` as a commit."
+   - **All `local`** - a local run: "Turva keeps work local: landing each
+     unit with `/crpd` as a commit, with nothing pushed."
    - **A mixture** - stop and ask. Name each repository and its answer,
      and suggest a plan for each kind. One run lands work one way.
    - **An error** - stop and report it. Never guess a kind. The one
@@ -520,6 +529,31 @@ the recipes and the description follow.
   pull request's number, in place of the stack, and says it is a draft
   ready to review, with nothing merged.
 
+## Kept local
+
+In a local run, "One pull request" above holds, with these changes. Its
+rules are in `local-landing.md`, beside `/crpd`.
+
+- **Before building, an unpublished unit branch counts as "a unit branch
+  with no pull request yet"**: carry on there. A published one, with an
+  open pull request, carries on there too, and its units are pushed as
+  in a one pull request run, since its work is already public.
+- **Finish each unit with `/crpd`**, with no `draft`, since there is no
+  pull request to keep in draft.
+- **Screenshots go where `/crpd` puts them**: take them into the
+  scratchpad as usual, and `/crpd` copies the ones the Debrief shows into
+  `plans/screenshots/`.
+- **Skip the CI checks after each unit and the wait at the end.** CI sees
+  the work only at `/publish`. Tests stay targeted to each unit, as the
+  repository's "For the shared skills" section sets out.
+- **A plan's own "review this phase" step** is ticked with a note, as in
+  a one pull request run: `/crpd` reviewed the unit.
+- **The report lists the units** that `just unit-log` prints, says
+  plainly that the work is on this machine only, with nothing pushed and
+  nothing merged, gives the plan's path for its `## Debrief`, and names
+  the next steps in order: `/g` on the plan, any `/arpd <n>` runs it
+  lists under `### Changes to make`, then `/publish`.
+
 ## Straight to `main`
 
 In a main run, these replace the stack steps. Everything
@@ -655,5 +689,6 @@ At the end of a run, one block:
   run, and what was re-run or fixed.
 
 Then, in a pull request run, say plainly that the stack is ready to review,
-and that nothing has been merged. In a main run, say plainly that the
+and that nothing has been merged. In a local run, say plainly that
+nothing has been pushed, and give the next steps "Kept local" names. In a main run, say plainly that the
 commits are already on `main`.

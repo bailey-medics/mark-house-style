@@ -112,13 +112,13 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 5: `/f` in local mode
 
-- [ ] Add `local` to `/f`'s "find out how the work lands" step, announced as "Turva keeps work local: landing each unit with `/crpd` as a commit, with nothing pushed". Its "before building" checks are the one pull request run's, with an unpublished unit branch counted as "a unit branch with no pull request yet".
+- [x] Add `local` to `/f`'s "find out how the work lands" step, announced as "Turva keeps work local: landing each unit with `/crpd` as a commit, with nothing pushed". Its "before building" checks are the one pull request run's, with an unpublished unit branch counted as "a unit branch with no pull request yet". Built on 21 December 2026 as a fourth kind of run, a local run, with its own "Kept local" section beside "One pull request", which it changes rather than repeats. A published branch carries on as a one pull request run would, since its work is already public.
 
-- [ ] In a local run, finish each unit with `/crpd`, with no `draft`. Skip the CI checks after each unit and the wait for checks at the end: CI sees the work only at `/publish`. Tests stay targeted per unit, as the repository's "For the shared skills" section sets out.
+- [x] In a local run, finish each unit with `/crpd`, with no `draft`. Skip the CI checks after each unit and the wait for checks at the end: CI sees the work only at `/publish`. Tests stay targeted per unit, as the repository's "For the shared skills" section sets out.
 
-- [ ] The report lists the units, says the work is local and not on GitHub, gives the plan's path for the Debrief, and names the next steps: `/g` on the plan, the `/arpd` runs it lists, then `/publish`.
+- [x] The report lists the units, says the work is local and not on GitHub, gives the plan's path for the Debrief, and names the next steps: `/g` on the plan, the `/arpd` runs it lists, then `/publish`.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, before landing, since the phase is wording only. Nothing to fix. Every place `/f` lists the kinds of run, or the answers `landing-mode.sh` gives, now names the local one, and each step it changes points to "Kept local".
 
 ## Phase 6: `/g` checks the Debrief
 
