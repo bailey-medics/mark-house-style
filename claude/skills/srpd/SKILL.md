@@ -2,8 +2,8 @@
 name: srpd
 description: "Sort, rebase, push and describe: fold each uncommitted change into the unit of a piece of work's one pull request that wrote the lines it touches, then push, describe and fix any red CI. Asks where any new or unsure change goes, and adds a new unit only when the person chooses one"
 argument-hint: "[repo] [ready]"
-allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git check-ignore:*), Bash(mkdir:*), Bash(cp:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-sort:*), Bash(just unit-amend:*), Bash(just unit-add:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-sort:*), Bash(just -g unit-amend:*), Bash(just -g unit-add:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*)
-disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(just unit-new:*), Bash(just -g unit-new:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
+allowed-tools: Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git ls-files:*), Bash(git add:*), Bash(git -C *), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git check-ignore:*), Bash(mkdir:*), Bash(cp:*), Bash(gh pr ready:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-sort:*), Bash(just unit-amend:*), Bash(just unit-add:*), Bash(just unit-continue), Bash(just unit-abort), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-sync), Bash(just -g unit-sync), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-sort:*), Bash(just -g unit-amend:*), Bash(just -g unit-add:*), Bash(just -g unit-continue), Bash(just -g unit-abort), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(STACK_REPO=* just -g unit-*), Bash(just stack-check:*), Bash(just render:*), Bash(just -g render:*), Bash(docker compose port:*), Bash(./s/up:*), Bash(./s/seed-demo:*), Bash(npx vitest run:*)
+disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), Bash(git commit:*), Bash(git reset:*), Bash(git cherry-pick:*), Bash(git stash:*), Bash(git push:*), Bash(git branch -m:*), Bash(git branch -M:*), Bash(gh pr create:*), Bash(just unit-new:*), Bash(just -g unit-new:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge, Bash(just unit-publish:*), Bash(just -g unit-publish:*), Bash(STACK_REPO=* just unit-publish:*), Bash(STACK_REPO=* just -g unit-publish:*)
 disable-model-invocation: true
 ---
 
@@ -77,6 +77,12 @@ unit, the skill is `/arpd <n>`.
 - **`pr`** - stop: "This repository stacks pull requests, and `/srpd`
   sorts only into the units of one pull request for now. Fold each part
   with `/arpd` on its branch."
+- **`local`** - one pull request per piece of work, kept on this machine
+  until `/publish` pushes it. Read `branch-landing.md` and then
+  `local-landing.md`, beside the shared rules, with
+  `readlink -f ~/.claude/skills/srpd/../local-landing.md`, then run the
+  steps below with the changes "In local mode", at the end of this file,
+  sets out.
 - **`main`** - stop: "This repository takes direct commits, so use `/cp`."
 - **An error** - stop and report it. Never guess the mode.
 - **Any other answer** - stop and report it: this skill does not know that
@@ -222,6 +228,31 @@ unit, the skill is `/arpd <n>`.
 9. **Watch CI and fix anything red**, as `/arpd` does in its step 10:
    each failure in the unit it belongs to, two attempts each, fixing the
    code and never weakening a test.
+
+## In local mode
+
+Only when `landing-mode.sh` printed `local`. Find which kind of branch it
+is first, as "Which kind of branch it is" in `local-landing.md` sets out.
+
+- **On a published branch**, run the steps above as they stand, with the
+  description changed as `local-landing.md` says for that kind of
+  branch, and the Debrief written as below before the push.
+- **On an unpublished unit branch**, run the steps above with these
+  changes:
+  - **`ready` is refused** before anything is sorted. Say to run
+    `/publish` when the work is ready.
+  - **Step 1 writes down no CI state**: there is none.
+  - **After step 6, rewrite the Debrief** for every unit the run
+    touched, as "The Debrief", "Screenshots" and "Committing the Debrief"
+    in `local-landing.md` set out, and fold it into the last unit the
+    run touched with `just unit-amend <n>`. For work with no plan, write
+    the notes file instead.
+  - **Step 7 is `just unit-sync`**, never `just unit-submit`.
+  - **Steps 8 and 9 are skipped**: there is no description to post and no
+    CI to watch.
+
+`just unit-publish` is never run here: only `/publish` opens the pull
+request.
 
 ## When it is done
 

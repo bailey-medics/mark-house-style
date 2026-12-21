@@ -98,15 +98,15 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 4: `/crpd`, `/arpd` and `/srpd` in local mode
 
-- [ ] In `claude/skills/crpd/SKILL.md`, add `local` to "Find out how this repository lands work": it reads `branch-landing.md` then `local-landing.md`, and runs the "In branch mode" steps with these changes. On an unpublished branch, step 5 is `just unit-sync`, steps 6 to 9 are replaced by writing the Debrief, and `ready` and `draft` are refused, since there is no pull request: say to run `/publish`. On a published branch the steps run as branch mode does, with the Debrief written as well.
+- [x] In `claude/skills/crpd/SKILL.md`, add `local` to "Find out how this repository lands work": it reads `branch-landing.md` then `local-landing.md`, and runs the "In branch mode" steps with these changes. On an unpublished branch, step 5 is `just unit-sync`, steps 6 to 9 are replaced by writing the Debrief, and `ready` and `draft` are refused, since there is no pull request: say to run `/publish`. On a published branch the steps run as branch mode does, with the Debrief written as well. Built on 21 December 2026 as an "In local mode" section after "In branch mode", which it changes rather than repeats. On a published branch the Debrief is written before the push, so `unit-submit` carries it.
 
-- [ ] Make the same change to `/arpd`'s "In branch mode": on an unpublished branch, no push, no description and no CI watch, then rewrite the Debrief, ticking any `### Changes to make` box this run's change made. On a published branch, as branch mode, with the Debrief written as well.
+- [x] Make the same change to `/arpd`'s "In branch mode": on an unpublished branch, no push, no description and no CI watch, then rewrite the Debrief, ticking any `### Changes to make` box this run's change made. On a published branch, as branch mode, with the Debrief written as well. The Debrief is rewritten before the amend, so it goes into unit `n` with the rest of the work, and a ticked change reads "Changed in `/arpd`, <date>.".
 
-- [ ] Make the same change to `/srpd`.
+- [x] Make the same change to `/srpd`. Its local section changes its own steps, since `/srpd` has no separate branch section: the Debrief is rewritten after the review, for every unit the run touched, and folded into the last of them.
 
-- [ ] In all three, add `local-landing.md` to what they read, `just unit-sync` and `just unit-amend` to `allowed-tools` where they are missing, and leave `unit-publish` out of their `allowed-tools`, so only `/publish` can open a pull request in local mode.
+- [x] In all three, add `local-landing.md` to what they read, `just unit-sync` and `just unit-amend` to `allowed-tools` where they are missing, and leave `unit-publish` out of their `allowed-tools`, so only `/publish` can open a pull request in local mode. Done. `unit-publish` is blocked in all three by name, under `STACK_REPO` too, because their `STACK_REPO=* just unit-*` permission would otherwise let it through.
 
-- [ ] In `landing.md`'s "The final reply", say that an unpublished run that worked still replies `Done.`.
+- [x] In `landing.md`'s "The final reply", say that an unpublished run that worked still replies `Done.`.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 

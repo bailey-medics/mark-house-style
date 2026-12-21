@@ -745,6 +745,9 @@ gh pr edit <number> \
 **When everything worked, reply `Done.` and nothing else.** No
 `## Conclusion`, no `## TL;DR`, no link, no tests, no conflicts that were
 resolved, and no opinions. The user reads the rest on the pull request.
+In `local` mode, on a branch not published yet, it is still `Done.`: the
+user reads the rest in the plan's Debrief, and nothing having reached
+GitHub is the mode working, never a failure.
 
 **Give details only when something failed**: what failed, why, what state
 the branch, the stack and the pull request are in, and what the user needs
