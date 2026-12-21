@@ -140,7 +140,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 7: The details-summary shape for `/pr-condense`
 
-- [ ] Change the summary `/pr-condense` writes, in step 5 of `claude/skills/pr-condense/SKILL.md`, to the details-summary shape, in this order:
+- [x] Change the summary `/pr-condense` writes, in step 5 of `claude/skills/pr-condense/SKILL.md`, to the details-summary shape, in this order:
 
   1. **The opener**, on show: one or two sentences on what the work does now, the shortest text that gets a reviewer up to speed.
   2. **The plan's link**, on show, pinned to the head commit as `landing.md` sets out.
@@ -148,15 +148,15 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
   4. **The reviewer summary, folded**, as `<details>` with `<summary>Summary for reviewers</summary>`: today's sections from `## Why` to `## Not in this pull request`, with the test script and the other screenshots. A blank line after `</summary>` and before `</details>`, or GitHub shows the Markdown inside as plain text.
   5. **`<!-- crp:pr-condensed -->`**, on its own line, last.
 
-  The summary label never names the model: the general rule on AI authorship is stricter than the post, which labels it with the model's name.
+  The summary label never names the model: the general rule on AI authorship is stricter than the post, which labels it with the model's name. Built on 21 December 2026, with a worked example in the skill. The length rule, one or two A4 pages, still covers the whole summary, folded part included.
 
-- [ ] Let `/pr-condense` read its notes from either place: the author's notes file, for a pull request opened before local mode, or the plan's Debrief, for one `/publish` opened. Never link either from the summary except through the plan's link.
+- [x] Let `/pr-condense` read its notes from either place: the author's notes file, for a pull request opened before local mode, or the plan's Debrief, for one `/publish` opened. Never link either from the summary except through the plan's link. Done as a third case in step 3, "Published from local work", where nothing is saved because the notes are already where they belong.
 
-- [ ] Screenshots: an image committed under `plans/screenshots/` is linked from the summary at the head commit, `https://github.com/<owner>/<name>/blob/<head>/plans/screenshots/<file>?raw=true`, with no upload. An image the notes hold only as a local file is uploaded with `--attach`, as today.
+- [x] Screenshots: an image committed under `plans/screenshots/` is linked from the summary at the head commit, `https://github.com/<owner>/<name>/blob/<head>/plans/screenshots/<file>?raw=true`, with no upload. An image the notes hold only as a local file is uploaded with `--attach`, as today. Done, with step 6 now attaching only the images the notes hold as local files.
 
-- [ ] Apply the shape in every repository, as the second open question settles, and say so in the skill's opening.
+- [x] Apply the shape in every repository, as the second open question settles, and say so in the skill's opening. Done: the skill's opening now says the summary has the same shape everywhere.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, before landing, since the phase is wording only. Nothing to fix. The example's opener, plan line and screenshot sit outside the `<details>` block, with the blank lines GitHub needs inside it, and no part of the summary links the author's notes.
 
 ## Phase 8: `/publish`, or `/pub`
 

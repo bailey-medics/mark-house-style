@@ -28,6 +28,20 @@ author: the reviewers get the summary and the commit messages. The landing
 skills keep the notes up to date there afterwards, as "After
 /pr-condense" in `landing.md` sets out.
 
+**In a repository that keeps work local**, the author's notes are the
+plan's `## Debrief`, or the notes file for work with no plan, as
+`local-landing.md` beside `/crpd` sets out, and `/publish` writes the
+summary in this skill's shape when it opens the pull request. Running
+this skill again there rewrites the summary from the Debrief as it now
+is.
+
+**The summary has the same shape in every repository**: a short opener,
+the plan's link and one screenshot on show, with the rest folded beneath,
+after Simon Willison's
+["details-summary" post](https://simonwillison.net/2026/Nov/9/details-summary/).
+A reviewer who reads only what is on show still knows what the work does
+and where its plan is.
+
 **Read the shared rules first**, for how a description is written:
 
 ```bash
@@ -114,6 +128,11 @@ Any other token is an error: stop and ask what was meant.
      file. If there is none, stop and report it: the pull request was
      condensed on another machine, or the file was removed, and the
      summary would have nothing to be written from.
+   - **Published from local work**: when `landing-mode.sh` prints
+     `local`, the notes are the plan's `## Debrief`, or the notes file
+     for work with no plan, as `local-landing.md` sets out. Nothing is
+     saved: read them where they are. If neither exists, stop and report
+     it.
 
 4. **Read what the summary is written from.**
 
@@ -143,16 +162,29 @@ Any other token is an error: stop and ask what was meant.
    detail rather than go over: the commits carry the rest.
 
    **Organise it by topic, never by unit.** No unit numbers, except in
-   the line a later landing run adds. In this order, leaving out a section
-   with nothing to say:
+   the line a later landing run adds. It is in two parts.
 
-   - **An opening paragraph that stands on its own**, at most about 250
-     words: what the work does now, why it was needed, and what a
-     reviewer most needs to know before merging. A reader who stops here
-     should still be able to decide whether to read on. Then the plan
-     link, when there is one, pinned to the head commit as `landing.md`
-     sets out. Never link the author's notes: they are a local file, and
-     private.
+   **On show**, in this order:
+
+   1. **The opener**: one or two sentences on what the work does now, the
+      shortest text that gets a reviewer up to speed. Written to stand on
+      its own, so a reader who stops here still knows what they are
+      looking at.
+   2. **The plan's link**, on a line of its own, when there is a plan,
+      pinned to the head commit as `landing.md` sets out:
+      `Plan: [<file>](https://github.com/<owner>/<name>/blob/<head>/plans/<file>)`.
+      Never link the author's notes: they are a local file, and private.
+   3. **One screenshot**, when the work changes a page: the one that best
+      shows it, in light mode, with one line above it saying what it
+      shows.
+
+   **Folded**, as one `<details>` block whose summary is
+   `Summary for reviewers`, with a blank line after `</summary>` and
+   before `</details>`, or GitHub shows the Markdown inside as plain
+   text. The label never names the model: whether an assistant wrote the
+   change is not something these repositories record. Inside it, in this
+   order, leaving out a section with nothing to say:
+
    - **`## Why`**: the problem, and the issues it closes, linked, in two or
      three sentences.
    - **`## What it does now`**: the result, as a person using the product
@@ -163,25 +195,54 @@ Any other token is an error: stop and ask what was meant.
    - **`## Decisions already taken`**: each decision a reviewer might
      otherwise reopen, with who took it and where it is recorded: a
      Clinical Safety Officer's approval, an ADR, an accepted spec, a plan's
-     answered question. Link each one. This tells the reviewers what is
-     settled, so they spend their time on what is not.
+     answered question or Debrief item. Link each one. This tells the
+     reviewers what is settled, so they spend their time on what is not.
    - **`## Safety`**, when the repository's rules ask for it, as Turva's
      do: whether `SAFETY.md` changed, which hazards, and who approved the
      wording. Or say in one line why nothing needed changing.
    - **The test script**, under the heading and with the fields of the
      repository's template, such as Turva's `## Human live-test script`
      with its time, version and scope, set-up and human result. Shorten
-     the notes' script to the main workflow and its most important
-     failure case, normally 3 to 7 steps. **Keep any human result a
-     person has already reported**, word for word; otherwise record it as
-     not run.
+     the notes' script, or the plan's `## Human walk through`, to the main
+     workflow and its most important failure case, normally 3 to 7 steps.
+     **Keep any human result a person has already reported**, word for
+     word; otherwise record it as not run.
    - **`## Not in this pull request`**: the follow-ups a reviewer might
      expect here, each linked to its issue, such as further testing.
-   - **`## Screenshots`**: three or four that best show the work, reusing
-     the uploaded links from the notes, each with a one-line description
-     above it. A screenshot the notes hold only as a local file, under
-     `./<number>/`, is never uploaded from here: choose an uploaded one.
+   - **`## Screenshots`**: up to three more that show the work, each with
+     a one-line description above it, numbered on from the one on show.
      Pages only, light mode, as the notes already chose.
+
+   ```markdown
+   Suppliers can now upload a safety document, read it back, and send it
+   for review.
+
+   Plan: [2026-12-04-supplier-ingestion-plan.md](https://github.com/<owner>/<name>/blob/<head>/plans/2026-12-04-supplier-ingestion-plan.md)
+
+   1. The upload page, with a document chosen.
+
+   ![The upload page](<image link>)
+
+   <details>
+   <summary>Summary for reviewers</summary>
+
+   ## Why
+
+   …
+
+   </details>
+
+   <!-- crp:pr-condensed -->
+   ```
+
+   **Where each screenshot's link comes from:**
+
+   - **A screenshot committed under `plans/screenshots/`** is linked at
+     the head commit, with no upload:
+     `https://github.com/<owner>/<name>/blob/<head>/plans/screenshots/<file>?raw=true`.
+   - **One the notes already link on GitHub** keeps its link.
+   - **One the notes hold only as a local file** is uploaded with
+     `--attach` in step 6. Never upload one already on GitHub.
 
    Then `<!-- crp:pr-condensed -->` on its own line, with nothing after
    it.
@@ -192,7 +253,8 @@ Any other token is an error: stop and ask what was meant.
    command, as "Score it, and rewrite up to twice" sets out. **No
    attribution footer**, no session link and no robot emoji.
 
-6. **Post it**, in one edit, keeping the title:
+6. **Post it**, in one edit, keeping the title, with one `--attach` for
+   each screenshot the notes hold only as a local file:
 
    ```bash
    gh pr edit <number> --body-file <folder>/summary.md
