@@ -56,6 +56,14 @@ description", moved into the plan as its last section**, after
 `## Open questions`. Mark reads it in VS Code's preview, screenshots and
 all, and `/g` goes through every item with him once the plan is built.
 
+**The plan is the one the work follows**, the one the description would
+link under `landing.md`'s rules: the plan `/f` is building, the one the
+person named, or the one this branch's units add or tick, found with
+`git diff --name-only origin/main...HEAD -- plans/`. When none is, or
+more than one could be meant and the conversation does not settle it,
+the work has no plan, as "Work with no plan" below sets out. Never guess
+between two.
+
 ```markdown
 ## Debrief
 

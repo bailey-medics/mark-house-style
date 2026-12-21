@@ -94,7 +94,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] Write the rule for work with no plan, as the first open question settles: the Debrief goes in the git-ignored `local/author-pr-descriptions/<branch>.md` in the main checkout, found as "After /pr-condense" in `landing.md` finds the author's notes, with the same check that the path is git-ignored. Its screenshots go in `local/author-pr-descriptions/<branch>/`, linked as `./<branch>/<file>`. Nothing in it is committed. The file is named for the branch without `feature/`, as `local/author-pr-descriptions/<topic>.md`, so its screenshot folder needs no slash in its name.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `88fbea3`. One fix, to wording, so it has no test: `local-landing.md` never said which plan the Debrief goes in. It now names the plan the description would link, found from the run or from the plans the branch's units touch, and sends anything unclear to "Work with no plan" rather than a guess.
 
 ## Phase 4: `/crpd`, `/arpd` and `/srpd` in local mode
 
