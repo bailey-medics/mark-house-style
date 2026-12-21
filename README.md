@@ -185,15 +185,25 @@ in `claude/skills/branch-landing.md`. They are plain files, not skills, so
 they are not linked.
 
 `/pr-condense` rewrites a pull request's description for its reviewers,
-once the author has read the detailed one the landing skills write. The
-summary is one or two A4 pages, organised by topic: why, what it does now,
-what changed, the decisions already taken, safety, how to test it, and
-what is left for later. The detailed description, the author's notes,
+once the author has read the detailed one the landing skills write. A
+one or two sentence opener, the plan's link and one screenshot are on
+show, and the summary is folded beneath them, after Simon Willison's
+"details-summary" post: why, what it does now, what changed, the
+decisions already taken, safety, how to test it, and what is left for
+later. The detailed description, the author's notes,
 moves to a git-ignored file in the main checkout,
 `local/author-pr-descriptions/<number>.md`, so it stays private to the
 author. Later landing runs update the notes there, and add a "Changed
 since this summary" line to the description, until `/pr-condense` is run
 again.
+
+`/publish`, or `/pub`, hands over a piece of work in a repository that
+keeps its work local. Once `/g` has gone through every item in the plan's
+`## Debrief`, it runs the full gates, pushes the branch for the first
+time with `just unit-publish`, opens its pull request ready for review
+with the details-summary description, and fixes any red CI. Until then
+nothing of the work is on GitHub. `scripts/tests/skill-aliases.bats`
+checks `/pub` runs with exactly `/publish`'s tools.
 
 `/close-issues` closes out the issues a merged pull request finished,
 waiting in the background for the merge when it has not happened yet. It

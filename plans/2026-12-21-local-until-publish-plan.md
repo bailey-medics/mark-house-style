@@ -160,7 +160,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 8: `/publish`, or `/pub`
 
-- [ ] Write `claude/skills/publish/SKILL.md`. Running it is the request to push the branch, force-pushing through `unit-publish` only, open its pull request ready for review, post its description, and fix red CI by amending the unit each failure belongs to. Nothing else, and never a merge. Its steps:
+- [x] Write `claude/skills/publish/SKILL.md`. Running it is the request to push the branch, force-pushing through `unit-publish` only, open its pull request ready for review, post its description, and fix red CI by amending the unit each failure belongs to. Nothing else, and never a merge. Its steps:
 
   1. **Check it may start**: `landing-mode.sh` prints `local`, the branch is an unpublished unit branch, nothing but the plan is uncommitted, and the plan's Debrief, or the local notes file for work with no plan, has no unticked box. Stop and say which check failed, listing any unticked boxes.
   2. **Fold the plan's uncommitted edits**, such as `/g`'s answers, into the last unit with `just unit-amend <last>`.
@@ -168,15 +168,15 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
   4. **Publish**: `just unit-publish`, noting `pull_request=` and `head=`.
   5. **Set the title**, as "The title" in `branch-landing.md` sets out.
   6. **Write and post the description** in the details-summary shape Phase 7 sets out, from the plan, its Debrief and the diff, without asking first, in one `gh pr edit`. For work with no plan, it is written from the local notes file, with no plan link, and its screenshot is uploaded with `--attach`.
-  7. **Watch CI** with `gh pr checks <number> --watch`, and fix a real failure in its unit, as `/arpd`'s step 10 sets out.
+  7. **Watch CI** with `gh pr checks <number> --watch`, and fix a real failure in its unit, as `/arpd`'s step 10 sets out. Built on 21 December 2026. The description is written before the push and handed to `unit-publish`, so the pull request opens with it, and its links are pinned to the head `unit-publish` pushes unchanged. A gate or CI fix becomes a ticked `### Settled` item in the Debrief.
 
-- [ ] Its front matter sets `disable-model-invocation: true`, `allowed-tools` with `landing-mode.sh`, the unit recipes including `unit-publish`, the repository's gate commands, `gh pr edit`, `gh pr view`, `gh pr list` and `gh pr checks`, and blocks merging, `git push`, `git commit`, `git rebase` and `gh pr create`, as the landing skills do.
+- [x] Its front matter sets `disable-model-invocation: true`, `allowed-tools` with `landing-mode.sh`, the unit recipes including `unit-publish`, the repository's gate commands, `gh pr edit`, `gh pr view`, `gh pr list` and `gh pr checks`, and blocks merging, `git push`, `git commit`, `git rebase` and `gh pr create`, as the landing skills do. Done. `gh pr ready` is blocked too, since the pull request opens ready and is never put into draft.
 
-- [ ] Add `pub` as its short name: a `claude/skills/pub/` folder whose `SKILL.md` is a link to `../publish/SKILL.md`, so the two cannot drift. Check both appear in the skill list after `scripts/install.sh`. If the front matter's `name` clashes, make `pub/SKILL.md` a short file with the same front matter that says to read and follow `../publish/SKILL.md`.
+- [x] Add `pub` as its short name: a `claude/skills/pub/` folder whose `SKILL.md` is a link to `../publish/SKILL.md`, so the two cannot drift. Check both appear in the skill list after `scripts/install.sh`. If the front matter's `name` clashes, make `pub/SKILL.md` a short file with the same front matter that says to read and follow `../publish/SKILL.md`. A linked `SKILL.md` would give both folders the name `publish`, so `pub/SKILL.md` is the short file, named `pub`, with the same front matter. `scripts/tests/skill-aliases.bats` checks the two front matters match, in four tests, passing, and was seen to fail with one tool taken out. After `scripts/install.sh`, both are linked in `~/.claude/skills`.
 
-- [ ] Its reply is the pull request's link, then a `## TL;DR`. It is not a landing run's `Done.`: publishing is the moment Mark hands the work over, so the link is the point of the reply. If anything failed, say what, and what state the branch is in.
+- [x] Its reply is the pull request's link, then a `## TL;DR`. It is not a landing run's `Done.`: publishing is the moment Mark hands the work over, so the link is the point of the reply. If anything failed, say what, and what state the branch is in.
 
-- [ ] Add `/publish` to the skills named in `claude/CLAUDE.md` as the instruction to land work, beside `/crpd`, and to `README.md`.
+- [x] Add `/publish` to the skills named in `claude/CLAUDE.md` as the instruction to land work, beside `/crpd`, and to `README.md`. Done, with `README.md`'s account of `/pr-condense` brought up to date for its new shape too.
 
 - [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
 
