@@ -542,9 +542,10 @@ is first, as "Which kind of branch it is" in `local-landing.md` sets out.
   so `unit-submit` pushes it.
 - **On `main`, a branch level with `origin/main`, or an unpublished
   unit branch**, run "In branch mode" above with these changes:
-  - **`ready` and `draft` are refused** before anything is committed:
-    there is no pull request to mark. Say to run `/publish` when the work
-    is ready.
+  - **`ready` is refused** before anything is committed: there is no
+    pull request to mark. Say to run `/publish` when the work is ready.
+    **`draft` is accepted and changes nothing**, as in branch mode, so a
+    `/crpd draft` typed from habit still lands the unit.
   - **Steps 1 to 4 run as written**: check the branch, review the unit,
     commit it, run the tests. On an unpublished branch, the check that
     asks GitHub whether the branch has merged finds nothing, which is

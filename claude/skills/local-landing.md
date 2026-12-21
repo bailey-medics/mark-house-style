@@ -36,8 +36,9 @@ Find out first, with `just unit-log` and
   refuses here anyway, and that refusal is the rule working.
 - **There is no pull request**, so there is no title or description to
   post and no CI to watch. CI sees the work only at `/publish`.
-- **`ready` and `draft` are refused**: there is nothing to mark. Say to
-  run `/publish` when the work is ready.
+- **`ready` is refused**: there is nothing to mark. Say to run
+  `/publish` when the work is ready. `draft` is accepted and changes
+  nothing, as in branch mode.
 - **Write the Debrief** instead, as below.
 - **`just unit-publish` is never run by a landing skill.** Only
   `/publish` opens the pull request.

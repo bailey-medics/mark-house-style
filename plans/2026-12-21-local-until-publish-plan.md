@@ -108,7 +108,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] In `landing.md`'s "The final reply", say that an unpublished run that worked still replies `Done.`.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `ba49566`. One fix, to wording, so it has no test: refusing `draft` on an unpublished branch, as the first step said, would have stopped every `/crpd draft` typed from habit, and `/f` passed `draft` on every unit until Phase 5. `draft` is now accepted and changes nothing, as in branch mode, and only `ready` is refused. Departed from the step above on purpose.
 
 ## Phase 5: `/f` in local mode
 
