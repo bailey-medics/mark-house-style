@@ -92,6 +92,10 @@ it is one the person needs in order to choose. Anything they would skim
 past is left out.
 
 - **One thing a question.** Atomic: never two decisions in one.
+- **Ask in the positive.** "Which of these do you agree with?", not
+  "Which do you disagree with?", and "Keep it?", not "Is anything
+  wrong with it?". A negative question makes the person work out what
+  ticking means.
 - **Just ask the question.** Open with what is being decided, not with
   a label for where it came from: no "Debrief, Worth a second look
   (unit 13):", no plan or section name, no unit number, no "1 of 5" or
@@ -159,8 +163,9 @@ first:
   options, the recommendation first: keeping it as built, and each
   change that would plainly settle it.
 - **`### Settled` items in batches**, up to four to a multi-select
-  question, asking which, if any, the person disagrees with. An item not
-  picked is agreed.
+  question, asking which the person agrees with. A picked item is
+  agreed. An item left unpicked gets a question of its own, asking what
+  should change, with keeping it as built among the options.
 - **Never ask about a box under `### Changes to make`.** Those are work
   to do, ticked by the `/arpd` run that does it.
 
