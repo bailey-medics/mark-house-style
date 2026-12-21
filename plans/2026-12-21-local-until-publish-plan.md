@@ -188,9 +188,9 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] Rewrite the paragraph on landing modes in `claude/CLAUDE.md` and `README.md` to name `local`: work stays in the worktree until `/publish`, and there is no backup until then.
 
-- [ ] Check the change-over: `landing-mode.sh` prints `local` for Turva, `pr` for Quill Medical and `main` for mark-house-style. In a Turva worktree on a published branch such as #361's, `just unit-log` shows its pull request and `just unit-submit` is not refused. This phase changes how Turva lands work from the next run on, in every Turva checkout at once.
+- [x] Check the change-over: `landing-mode.sh` prints `local` for Turva, `pr` for Quill Medical and `main` for mark-house-style. In a Turva worktree on a published branch such as #361's, `just unit-log` shows its pull request and `just unit-submit` is not refused. This phase changes how Turva lands work from the next run on, in every Turva checkout at once. Checked on 21 December 2026, after `075cdba`: `landing-mode.sh` prints `local` for Turva, `pr` for Quill Medical and `main` for mark-house-style. In `turva-2`, on #361's branch, `just unit-log` shows "Pull request #361 (draft)", and GitHub lists #361 as its open pull request, which is what lets `unit-submit` through. `unit-submit` itself was not run there: that worktree holds another session's uncommitted work, and the push it allows is covered by "submit pushes in local mode once the branch is published" in `unit.bats`.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `075cdba`. Nothing to fix. Every Turva rule that assumed a push on each run, the plan link, the targeted tests and the force-push exception, now says how it holds while work is local, and the full gates `/publish` looks for are named.
 
 ## Human walk through
 
