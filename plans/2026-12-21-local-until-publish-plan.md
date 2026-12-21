@@ -178,7 +178,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] Add `/publish` to the skills named in `claude/CLAUDE.md` as the instruction to land work, beside `/crpd`, and to `README.md`. Done, with `README.md`'s account of `/pr-condense` brought up to date for its new shape too.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `643a734`. Two fixes, to wording, so neither has a test. A gate or CI fix's Debrief item was folded into the unit it fixed, which would replay every unit above it over the plan, the conflict Phase 3 set out to avoid: it is now written after the fix's own amend and folded into the last unit. And a repository whose section names no gates for `/publish` now stops the run, rather than leaving CI's run on a ready pull request to be the first full one.
 
 ## Phase 9: Turn local mode on for Turva
 

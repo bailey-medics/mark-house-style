@@ -82,6 +82,9 @@ holds in full.
 3. **Run the full gates the repository names** in its "For the shared
    skills" section for `/publish`, starting what they need. CI has not
    seen any of this work yet, so this is the one full run before it does.
+   **When the section names none, stop and say so**, with nothing pushed:
+   the first full run would otherwise be CI's, on a pull request already
+   in front of the reviewers.
 
    - **A failure is fixed in the unit it belongs to**: find the unit
      with `just unit-files <n> p`, fix the code, run the targeted tests,
@@ -90,7 +93,10 @@ holds in full.
    - **Two attempts at each failure, then stop and report it**, with
      nothing pushed.
    - **Each fix becomes a Debrief item** under `### Settled`, ticked, as
-     "Fixed in `/publish`, <date>.", folded into the unit it fixed.
+     "Fixed in `/publish`, <date>.". Write it only after the fix's own
+     amend, then fold it into the last unit with `just unit-amend <last>`,
+     as "Committing the Debrief" in `local-landing.md` sets out, so
+     nothing above the fixed unit is replayed over the plan.
    - **A gate that could not run** stops the run, with what it said.
      Never publish past it.
 
@@ -135,9 +141,10 @@ holds in full.
      `gh run rerun <run id> --failed`.
    - **A real failure is fixed in the unit it belongs to**, with
      `just unit-amend <n>` and `just unit-submit`.
-   - **Then refresh the description's links** to the new head, and add
-     the fix as a ticked `### Settled` item in the Debrief, folded with
-     the fix. Leave every other word of the description alone.
+   - **Then add the fix as a ticked `### Settled` item in the Debrief**,
+     folded into the last unit after the fix's own amend, as in step 3,
+     push with `just unit-submit`, and refresh the description's links to
+     the new head. Leave every other word of the description alone.
    - **Two attempts at each failure, then stop and report it.**
 
 ## When it is done
