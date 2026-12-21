@@ -114,6 +114,16 @@ unit-submit:
     exec bash "{{unit_script}}" submit
 
 
+alias unpu := unit-publish
+# In local mode, push a piece of work for the first time and open its pull request ready for review, with this title and description
+[no-cd]
+[positional-arguments]
+unit-publish title body_file:
+    #!/usr/bin/env bash
+    cd "${STACK_REPO:-.}"
+    exec bash "{{unit_script}}" publish "$@"
+
+
 alias unso := unit-sort
 # Sort uncommitted work into the units it belongs to, for /srpd: plan [--place <path>=<n|new>] [--rest <n|new>], write <n>, check, restore or finish
 [no-cd]

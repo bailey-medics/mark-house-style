@@ -42,8 +42,15 @@ imports the global one, run them as written; anywhere else, run them as
 - **`just unit-sync`** moves the units onto the latest `origin/main`, or
   the base's latest tip on a branch built on another piece of work.
 - **`just unit-submit`** syncs, pushes, and opens the pull request as a
-  draft when there is none, against the base when there is one. Its last two lines are
+  draft when there is none, against the base when there is one. In
+  `local` mode it refuses until the branch is published. Its last two lines are
   `pull_request=<number>` and `head=<commit>`.
+- **`just unit-publish "<title>" <body-file>`**, in `local` mode only,
+  pushes a branch that is not on GitHub yet and opens its pull request
+  ready for review, with that title and description. It refuses unless
+  the units sit on their base's latest tip, so the head the description
+  names is the one pushed. Only `/publish` runs it, as
+  `local-landing.md` sets out.
 
 ## Never, on a unit branch
 

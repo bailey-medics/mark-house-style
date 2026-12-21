@@ -13,6 +13,8 @@
 #     against the base it was given.
 #   - `gh pr edit` records its arguments.
 
+bats_require_minimum_version 1.5.0
+
 setup() {
     SCRIPT="${BATS_TEST_DIRNAME}/../unit.sh"
     STUB="${BATS_TEST_TMPDIR}/stub"
@@ -93,6 +95,45 @@ GH
     git commit --quiet -m "Base"
     git push --quiet origin main
     git remote set-head origin main
+
+    # A stand-in mark-house-style, so landing-mode.sh never reaches GitHub.
+    # It declares nothing until a test says so, which reads as "pr".
+    HOUSE_REMOTE="${BATS_TEST_TMPDIR}/house.git"
+    HOUSE="${BATS_TEST_TMPDIR}/house"
+    git init --quiet --bare "${HOUSE_REMOTE}"
+    git clone --quiet "${HOUSE_REMOTE}" "${HOUSE}" 2>/dev/null
+    house_rules 'Use British English.'
+    export LANDING_MODE_HOUSE="${HOUSE}"
+}
+
+# Writes the stand-in mark-house-style's rules file for this repository,
+# whose origin is remote.git, and pushes it.
+house_rules() {
+    local text="$1"
+
+    mkdir -p "${HOUSE}/projects/remote/rules"
+    printf '%s\n' "${text}" > "${HOUSE}/projects/remote/rules/remote.md"
+    git -C "${HOUSE}" add -A
+    git -C "${HOUSE}" commit --quiet -m "Rules"
+    git -C "${HOUSE}" push --quiet origin HEAD:main
+}
+
+# Declares this repository's work local until it is published.
+local_mode() {
+    house_rules $'Remote takes one pull request per piece of work.\nRemote keeps each piece of work local until it is published.'
+}
+
+# A description for unit-publish, outside the checkout.
+description() {
+    echo "The opener." > "${BATS_TEST_TMPDIR}/body.md"
+    echo "${BATS_TEST_TMPDIR}/body.md"
+}
+
+# Whether GitHub's stand-in has the branch at all.
+on_github() {
+    local branch="$1"
+
+    [ -n "$(git --git-dir="${REMOTE}" branch --list "${branch}")" ]
 }
 
 unit() {
@@ -1254,4 +1295,166 @@ unit_file() {
 
     [ "${status}" -eq 0 ]
     ! git rev-parse --verify --quiet refs/worktree/unit-sort/saved
+}
+
+# --- local mode ------------------------------------------------------------
+
+@test "submit refuses in local mode until the branch is published" {
+    local_mode
+    three_units
+
+    run unit submit
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"not published yet"* ]]
+    [[ "${output}" == *"/publish"* ]]
+    run ! on_github feature/topic
+    [ ! -f "${STUB}/created" ]
+}
+
+@test "submit pushes in local mode once the branch is published" {
+    local_mode
+    three_units
+    echo '[{"number":101,"isDraft":false,"baseRefName":"main"}]' > "${STUB}/pulls-open.json"
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+    [ "$(git rev-parse HEAD)" = "$(git --git-dir="${REMOTE}" rev-parse feature/topic)" ]
+    [ ! -f "${STUB}/created" ]
+}
+
+@test "submit pushes nothing when how the repository lands work cannot be told" {
+    three_units
+    git -C "${HOUSE}" remote set-url origin "${BATS_TEST_TMPDIR}/gone.git"
+
+    run unit submit
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"Could not tell how this repository lands work"* ]]
+    run ! on_github feature/topic
+}
+
+@test "submit is unchanged in branch mode" {
+    house_rules 'Remote takes one pull request per piece of work.'
+    three_units
+
+    run unit submit
+
+    [ "${status}" -eq 0 ]
+    grep -qx -- "--draft" "${STUB}/created"
+}
+
+@test "publish pushes and opens the pull request ready for review" {
+    local_mode
+    three_units
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 0 ]
+    [ "$(git rev-parse HEAD)" = "$(git --git-dir="${REMOTE}" rev-parse feature/topic)" ]
+    run ! grep -qx -- "--draft" "${STUB}/created"
+    grep -qx -- "Topic: three units" "${STUB}/created"
+    grep -qx -- "${BATS_TEST_TMPDIR}/body.md" "${STUB}/created"
+    grep -qx -- "main" "${STUB}/created"
+}
+
+@test "publish prints the pull request and the head commit" {
+    local_mode
+    three_units
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"pull_request=101"* ]]
+    [[ "${output}" == *"head=$(git rev-parse HEAD)"* ]]
+}
+
+@test "publish refuses outside local mode" {
+    house_rules 'Remote takes one pull request per piece of work.'
+    three_units
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *'"branch" mode, not "local"'* ]]
+    run ! on_github feature/topic
+}
+
+@test "publish refuses a branch already published" {
+    local_mode
+    three_units
+    echo '[{"number":101,"isDraft":false,"baseRefName":"main"}]' > "${STUB}/pulls-open.json"
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"already published, as pull request #101"* ]]
+    [ ! -f "${STUB}/created" ]
+}
+
+@test "publish refuses uncommitted work" {
+    local_mode
+    three_units
+    echo "loose" > loose.txt
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"uncommitted work"* ]]
+    run ! on_github feature/topic
+}
+
+@test "publish refuses a branch behind main, so the head it was described at is pushed" {
+    local_mode
+    three_units
+    other_clone
+    (cd "${OTHER}" && echo "new" > new.txt && git add new.txt \
+        && git commit --quiet -m "New on main" && git push --quiet origin main)
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"just unit-sync"* ]]
+    run ! on_github feature/topic
+}
+
+@test "publish refuses where a person closed the pull request" {
+    local_mode
+    three_units
+    echo '[{"number":88,"mergedAt":null}]' > "${STUB}/pulls-closed.json"
+
+    run unit publish "Topic: three units" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"#88 was closed without merging"* ]]
+    run ! on_github feature/topic
+}
+
+@test "publish needs a title and a description that exists" {
+    local_mode
+    three_units
+
+    run unit publish "Topic: three units"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"Usage: unit-publish"* ]]
+
+    run unit publish "Topic: three units" "${BATS_TEST_TMPDIR}/missing.md"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"There is no description"* ]]
+}
+
+@test "log says a branch is not on GitHub yet, until it is pushed" {
+    three_units
+
+    run unit log
+
+    [[ "${output}" == *"Local: not on GitHub yet."* ]]
+
+    unit submit
+    run unit log
+
+    [[ "${output}" != *"Local: not on GitHub yet."* ]]
 }

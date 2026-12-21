@@ -26,6 +26,13 @@
 #   submit                   Sync, push with a lease, and open the pull
 #                            request as a draft against the base when there
 #                            is none, or retarget it when its base changed.
+#                            In "local" mode it refuses until the branch is
+#                            published.
+#   publish <title> <body-file>
+#                            In "local" mode only: push a branch not yet on
+#                            GitHub, level with its base, and open its pull
+#                            request ready for review, with this title and
+#                            description.
 #   sort [step]              Sort uncommitted work into the units it
 #                            belongs to, for /srpd. plan (the default) maps
 #                            each change to a unit and saves the work;
@@ -57,6 +64,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly HERE
 readonly MERGED_SCRIPT="${HERE}/../stack/stack-branch-merged.sh"
+readonly LANDING_MODE_SCRIPT="${HERE}/../landing-mode.sh"
 
 # Written in git's own folder while an amend's replay runs, holding the
 # fixup commit, so that giving up a stopped amend can put the work back.
@@ -89,7 +97,7 @@ fail() {
 }
 
 usage() {
-    sed -n '2,35p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
+    sed -n '2,41p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' >&2
     exit 2
 }
 
@@ -666,6 +674,8 @@ command_log() {
 
     if [ -n "${pull_request}" ]; then
         echo "  Pull request ${pull_request}"
+    elif ! git rev-parse --verify --quiet "refs/remotes/origin/${branch}" >/dev/null; then
+        echo "  Local: not on GitHub yet."
     else
         echo "  No open pull request yet."
     fi
@@ -806,34 +816,52 @@ finish_sync() {
     rm -f "${marker}"
 }
 
-command_submit() {
-    local branch
-    local number
-    local subject
-    local refusal
+# How the repository lands work, as landing-mode.sh says. It fails, with
+# its reason, when that cannot be told, so nothing is pushed on a guess.
+landing_mode() {
+    local mode
+
+    mode="$(bash "${LANDING_MODE_SCRIPT}" .)" ||
+        fail "Could not tell how this repository lands work, so nothing was pushed."
+
+    echo "${mode}"
+}
+
+# The number of the branch's open pull request, or nothing.
+open_pull_request() {
+    local branch="$1"
+
+    gh pr list --head "${branch}" --state open --json number \
+        --jq '.[0].number // empty'
+}
+
+# A pull request a person closed without merging was closed on purpose.
+# Opening a fresh one would quietly undo that, so stop and say so;
+# reopening it is theirs to do. A merged one is not counted:
+# require_not_spent has already dealt with it, and a name reused after an
+# old merge has an open pull request or none at all.
+require_not_closed() {
+    local branch="$1"
     local closed
-    local base_name
-    local current_base
 
-    require_no_operation
-    require_unit_branch
-    require_clean
-    require_not_spent
+    closed="$(gh pr list --head "${branch}" --state closed --json number,mergedAt \
+        --jq '[.[] | select(.mergedAt == null)][0].number // empty')"
 
-    branch="$(current_branch)"
-
-    if [ "$(unit_count)" -eq 0 ]; then
-        fail "This branch has no units yet, so there is nothing to push."
+    if [ -n "${closed}" ]; then
+        fail "${branch}'s pull request #${closed} was closed without merging, so no new one is opened." \
+            "Reopen #${closed} on GitHub if the work should carry on, then run this again."
     fi
+}
 
-    command_sync
-    base_name="$(base_branch)"
+# A rebase or an amend rewrites commits already pushed, so the push is
+# forced, but only with a lease: it refuses when the branch on GitHub is
+# not what this checkout last pushed or fetched, so it can never
+# overwrite a push it has not seen. --force-if-includes also refuses
+# when the remote tip was fetched but never built on here.
+push_branch() {
+    local branch="$1"
+    local refusal
 
-    # A rebase or an amend rewrites commits already pushed, so the push is
-    # forced, but only with a lease: it refuses when the branch on GitHub is
-    # not what this checkout last pushed or fetched, so it can never
-    # overwrite a push it has not seen. --force-if-includes also refuses
-    # when the remote tip was fetched but never built on here.
     if ! refusal="$(git push --quiet --force-with-lease --force-if-includes \
         --set-upstream origin "${branch}" 2>&1)"; then
         case "${refusal}" in
@@ -848,23 +876,54 @@ command_submit() {
                 ;;
         esac
     fi
+}
 
-    number="$(gh pr list --head "${branch}" --state open --json number \
-        --jq '.[0].number // empty')"
+# In "local" mode a piece of work stays on this machine until /publish
+# opens its pull request. Every push goes through here or unit-publish, so
+# this is the one place a stray push is stopped.
+require_published_if_local() {
+    local branch="$1"
+    local mode
 
-    # A pull request a person closed without merging was closed on
-    # purpose. Opening a fresh one would quietly undo that, so stop and
-    # say so; reopening it is theirs to do. A merged one is not counted:
-    # require_not_spent has already dealt with it, and a name reused
-    # after an old merge has an open pull request or none at all.
+    # Its own line, so a mode that cannot be told stops the push here
+    # rather than reading as "not local".
+    mode="$(landing_mode)"
+
+    if [ "${mode}" = "local" ] && [ -z "$(open_pull_request "${branch}")" ]; then
+        fail "${branch} is not published yet: this repository keeps each piece of work local until it is." \
+            "Run /publish when it is ready."
+    fi
+}
+
+command_submit() {
+    local branch
+    local number
+    local subject
+    local base_name
+    local current_base
+
+    require_no_operation
+    require_unit_branch
+    require_clean
+    require_not_spent
+
+    branch="$(current_branch)"
+
+    if [ "$(unit_count)" -eq 0 ]; then
+        fail "This branch has no units yet, so there is nothing to push."
+    fi
+
+    require_published_if_local "${branch}"
+
+    command_sync
+    base_name="$(base_branch)"
+
+    push_branch "${branch}"
+
+    number="$(open_pull_request "${branch}")"
+
     if [ -z "${number}" ]; then
-        closed="$(gh pr list --head "${branch}" --state closed --json number,mergedAt \
-            --jq '[.[] | select(.mergedAt == null)][0].number // empty')"
-
-        if [ -n "${closed}" ]; then
-            fail "${branch}'s pull request #${closed} was closed without merging, so no new one is opened." \
-                "Reopen #${closed} on GitHub if the work should carry on, then run this again."
-        fi
+        require_not_closed "${branch}"
     fi
 
     if [ -z "${number}" ]; then
@@ -888,6 +947,82 @@ command_submit() {
 
     echo "  Pushed ${branch}, $(unit_count) unit(s)."
     echo "pull_request=${number}"
+    echo "head=$(git rev-parse HEAD)"
+}
+
+# The units must sit on their base's latest tip, so the head commit the
+# description was written against is the one that is pushed.
+require_level_with_base() {
+    local base
+
+    base="$(recorded_base)"
+
+    if [ -n "${base}" ]; then
+        git fetch --quiet origin "${base}" ||
+            fail "Could not fetch ${base} from GitHub, so nothing was pushed."
+
+        if [ "$(base_commit)" != "$(git rev-parse "origin/${base}")" ]; then
+            fail "origin/${base} has moved on since these units were put on it." \
+                "Move them first with: just unit-sync"
+        fi
+
+        return 0
+    fi
+
+    fetch_trunk
+
+    if ! git merge-base --is-ancestor "origin/$(trunk)" HEAD; then
+        fail "origin/$(trunk) has commits this branch does not." \
+            "Bring it level first with: just unit-sync"
+    fi
+}
+
+command_publish() {
+    local title="${1:-}"
+    local body_file="${2:-}"
+    local branch
+    local mode
+
+    if [ -z "${title}" ] || [ -z "${body_file}" ]; then
+        fail "Usage: unit-publish \"<title>\" <body-file>"
+    fi
+
+    if [ ! -f "${body_file}" ]; then
+        fail "There is no description at ${body_file}."
+    fi
+
+    require_no_operation
+    require_unit_branch
+    require_clean
+    require_not_spent
+
+    branch="$(current_branch)"
+    mode="$(landing_mode)"
+
+    if [ "${mode}" != "local" ]; then
+        fail "This repository lands work in \"${mode}\" mode, not \"local\", so there is nothing to publish." \
+            "Push with: just unit-submit"
+    fi
+
+    if [ "$(unit_count)" -eq 0 ]; then
+        fail "This branch has no units yet, so there is nothing to publish."
+    fi
+
+    if [ -n "$(open_pull_request "${branch}")" ]; then
+        fail "${branch} is already published, as pull request #$(open_pull_request "${branch}")." \
+            "Push later work with: just unit-submit"
+    fi
+
+    require_not_closed "${branch}"
+    require_level_with_base
+
+    push_branch "${branch}"
+
+    gh pr create --base "$(base_branch)" --head "${branch}" \
+        --title "${title}" --body-file "${body_file}" >/dev/null
+
+    echo "  Published ${branch}, $(unit_count) unit(s), ready for review."
+    echo "pull_request=$(open_pull_request "${branch}")"
     echo "head=$(git rev-parse HEAD)"
 }
 
@@ -1021,6 +1156,7 @@ main() {
         files) command_files "$@" ;;
         sync) command_sync ;;
         submit) command_submit ;;
+        publish) command_publish "$@" ;;
         sort) command_sort "$@" ;;
         *) usage ;;
     esac
