@@ -17,7 +17,8 @@ still at the keyboard.
 It has a second job too. **Once a plan is built in a repository that
 keeps its work local**, its last section, `## Debrief`, holds everything
 the build wants the person to check, each item with a tick box. `/g` then
-goes through every item with them, before `/publish`. "Which interview"
+settles every item, asking the person only about the ones they have not
+already weighed, before `/publish`. "Which interview"
 below says which job this run does.
 
 This is discussion, not implementation. Change no file except the plan
@@ -153,19 +154,39 @@ the code.
 
 ### What to ask
 
-Every unticked item, through the question dialog, most consequential
-first:
+**Ask only what the person has not really thought about yet.** They
+discussed the plan before `/f` and watched it built, so most of the
+Debrief is already decided. Asking them to confirm it again wastes the
+interview. Sort every unticked item first:
 
-- **One question for each item** under `### Your call`, `### Worth a
-  second look` and `### Open risks`. Ask about what the item does, in
-  plain words, as "Ask through the question dialog" sets out: its
-  section and unit are not part of the question. Offer two to four real
-  options, the recommendation first: keeping it as built, and each
-  change that would plainly settle it.
-- **`### Settled` items in batches**, up to four to a multi-select
-  question, asking which the person agrees with. A picked item is
-  agreed. An item left unpicked gets a question of its own, asking what
-  should change, with keeping it as built among the options.
+- **Ask about an item the person has not weighed**: a finding the build
+  turned up that nobody discussed, a choice where their earlier answer
+  was vague or did not reach this case, or something they could not have
+  known before the build, such as what a render showed.
+- **Settle the rest yourself, without asking**, and tick each with
+  where it was settled:
+  - **Already decided**, in the conversation, the plan's `## Open
+    questions` or an earlier `/g`: "Settled in discussion before the
+    build". This covers a `### Your call` item that only records a
+    decision the person made, such as wording they asked for.
+  - **A technical call the person would not want to make**, such as
+    which test cell a sample uses, or a test that is slow under load and
+    left for CI: "My call, technical".
+  - **Every `### Settled` item**, unless one rests on something the
+    person never discussed, which then gets a question of its own.
+  - **An item the person has since closed in the conversation**, such as
+    a walk through step that showed it working: say how it was closed.
+
+**Usually that leaves one or two questions, and sometimes none.** With
+none, tick everything and go straight to the report.
+
+For each item that is asked about:
+
+- **One question for each item.** Ask about what the item does, in plain
+  words, as "Ask through the question dialog" sets out: its section and
+  unit are not part of the question. Offer two to four real options, the
+  recommendation first: keeping it as built, and each change that would
+  plainly settle it.
 - **Never ask about a phase's steps.** A phase an earlier round added
   is work to do, ticked by the run that builds it.
 
@@ -219,7 +240,8 @@ After each round, before asking the next:
 When nothing is left to ask, report:
 
 - **The plan**, as a link.
-- **What was answered**, in a line, and what was changed in the Debrief.
+- **What was answered**, in a line, what was settled without asking,
+  and what was changed in the Debrief.
 - **Each new phase**, as a numbered list, each with what it changes
   and whether it changes a unit or adds one.
 - **What to run next**: `/f` when a phase was added, which builds it

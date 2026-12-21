@@ -55,7 +55,8 @@ to overwrite.
 description", moved into the plan as its last section**, after
 `## Decisions`, with a tick box on every item, in the style of
 `## Open questions`. Mark reads it in VS Code's preview, screenshots and
-all, and `/g` goes through every item with him once the plan is built.
+all, and `/g` settles every item once the plan is built,
+asking him only about the ones he has not already weighed.
 
 **The plan is the one the work follows**, the one the description would
 link under `landing.md`'s rules: the plan `/f` is building, the one the
