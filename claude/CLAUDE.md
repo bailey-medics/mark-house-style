@@ -169,8 +169,10 @@ TL;DR.
 - **How the units of a piece of work become pull requests is the
   repository's choice**, and `~/github/mark-house-style/scripts/landing-mode.sh`
   says which: `pr` for a stack, with a branch and a pull request per unit,
-  or `branch` for one branch and one pull request per piece of work, with
-  a commit per unit. `/crpd`, `/arpd` and `/f` follow it.
+  `branch` for one branch and one pull request per piece of work, with
+  a commit per unit, or `local` for that same branch kept in its worktree
+  until `/publish` pushes it. `/crpd`, `/arpd`, `/srpd` and `/f` follow
+  it. In `local` mode nothing is backed up until `/publish`.
 - **In `branch` mode, each unit is one commit, folded into, never added
   to.** A later change to a unit goes into that unit's commit with
   `just unit-amend <n>`, never on top as a second commit, and `just

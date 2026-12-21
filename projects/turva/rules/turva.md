@@ -22,9 +22,27 @@ what is particular to Turva.
   piece of work once. `landing-mode.sh` reads this bullet's words, so
   `/crpd`, `/arpd` and `/f` follow `branch-landing.md`. Quill Medical
   keeps its stacks.
+- **Turva keeps each piece of work local until it is published**, so
+  nobody sees it before Mark is ready. `/crpd`, `/arpd`, `/srpd` and `/f`
+  commit, review and test each unit on this machine and push nothing,
+  then `/publish` pushes the branch and opens its pull request ready for
+  review. `landing-mode.sh` reads this bullet's words too, so they follow
+  `local-landing.md` as well. There is no backup of unpublished work: it
+  lives in its worktree until `/publish`.
+- **The long notes are the plan's `## Debrief`**, its last section, with
+  a tick box on every item, which `/g` goes through with Mark once the
+  plan is built. Screenshots are committed as
+  `plans/screenshots/<plan slug>-<description>.png`, which the
+  `check-screenshot-size` hook allows up to 2048 KB. The posted
+  description is the details-summary one `/pr-condense` sets out: an
+  opener, the plan's link and one screenshot on show, with the reviewer
+  summary folded beneath.
+- **`/publish` runs the full gates first**: `./s/lint`, `./s/test` with
+  the stack started by `./s/up -d`, and `./s/frontend`. CI sees the work
+  only once it is published, so this is the one full run before it does.
 - **The one description links the plan**, when there is one, pinned to
   the pull request's latest commit, never `blob/main`, and every run
-  updates the link after it pushes.
+  that pushes updates the link after it pushes.
 
 - **Tests before a commit are targeted, not the whole gates.** Run the
   tests for what the unit changed and the code close to it: the test
@@ -32,7 +50,8 @@ what is particular to Turva.
   example, `npx vitest run <paths>` for the frontend,
   `./s/test safety_file -k <name>` or `./s/test -k <name>` for Python.
   GitHub CI runs the full suites on every push and catches the rest, and
-  the pre-commit hooks still run on each commit. This overrides the full
+  the pre-commit hooks still run on each commit. While work is local,
+  the full gates run once, at `/publish`. This overrides the full
   `./s/lint` and `./s/test` run that `AGENTS.md` lists under "Before
   Every Commit", for Mark's sessions: full local gates make building
   slow, and CI is the gate that must be green before merge. The Django
@@ -115,8 +134,11 @@ what is particular to Turva.
   own `feature/*` branch, and only through `just unit-submit`, which pushes
   with a lease and refuses to overwrite a push it has not seen. In one
   pull request per piece of work, every run after the first rewrites
-  pushed commits, so without this every run would stop to ask. Any other
-  force-push still needs asking first.
+  pushed commits, so without this every run would stop to ask. While work
+  is local this applies only to a published branch, since an unpublished
+  one has nothing on GitHub. Running `/publish` is the same request for
+  its first push, through `just unit-publish`. Any other force-push still
+  needs asking first.
 - **`git stash` is allowed in Turva**, named here as an exception to the
   Never list in `branch-landing.md`. It is how uncommitted work that
   belongs to several units is set aside, so each part can be folded into
