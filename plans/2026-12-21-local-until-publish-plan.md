@@ -122,9 +122,9 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 ## Phase 6: `/g` checks the Debrief
 
-- [ ] Give `claude/skills/g/SKILL.md` a second mode, chosen when the plan's phases are all ticked and its `## Debrief` has unticked boxes. Say which mode in the opening line. The first mode, before `/f`, is unchanged.
+- [x] Give `claude/skills/g/SKILL.md` a second mode, chosen when the plan's phases are all ticked and its `## Debrief` has unticked boxes. Say which mode in the opening line. The first mode, before `/f`, is unchanged. Built on 21 December 2026, with a "Which interview" step after the plan is picked, and "The Debrief interview" at the end of the file. A path to a notes file under `local/author-pr-descriptions/` runs the Debrief interview on work with no plan.
 
-- [ ] In the Debrief mode, ask about every unticked item, through the question dialog as today:
+- [x] In the Debrief mode, ask about every unticked item, through the question dialog as today:
 
   - **One question for each item** under `### Your call`, `### Worth a second look` and `### Open risks`, with options such as keeping it as built or changing it, the recommendation first.
   - **`### Settled` items in batches**, four to a multi-select question, asking which, if any, Mark disagrees with.
@@ -132,9 +132,11 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
   - **A disagreement is ticked with "Change:" and what to change**, and gets an unticked box under `### Changes to make`, naming the unit and the `/arpd <n>` to run.
   - **Change no file but the plan**, or the local notes file for work with no plan, as today. The plan edit is left uncommitted: the next `/arpd <n>` folds it into unit `n`, or `/publish` folds it into the last unit.
 
-- [ ] Its finish reports what was changed in the Debrief, lists each change to make as a numbered list with its `/arpd <n>`, and says whether `/publish` can start: yes only when every box in the Debrief is ticked.
+  Done. Boxes under `### Changes to make` are never asked about: they are work to do, ticked by the `/arpd` run that does it.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Its finish reports what was changed in the Debrief, lists each change to make as a numbered list with its `/arpd <n>`, and says whether `/publish` can start: yes only when every box in the Debrief is ticked.
+
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, before landing, since the phase is wording only. Nothing to fix. The interview before `/f` reads exactly as it did, and the Debrief interview shares only its question dialog rules.
 
 ## Phase 7: The details-summary shape for `/pr-condense`
 

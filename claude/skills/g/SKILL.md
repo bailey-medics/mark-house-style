@@ -1,6 +1,6 @@
 ---
 name: g
-description: Grill me - interview the person who ran it on a finished plan document, through the question dialog, until nothing could stop /f running it unattended
+description: Grill me - interview the person who ran it on a finished plan document, through the question dialog, until nothing could stop /f running it unattended, or, once a local plan is built, on every item of its Debrief
 argument-hint: "[path/to/plan.md, or nothing to use the last plan mentioned]"
 disable-model-invocation: true
 ---
@@ -14,8 +14,15 @@ completely sure about, and everything that could stop `/f` running the
 plan to the end unattended, and to settle each one with them while they are
 still at the keyboard.
 
+It has a second job too. **Once a plan is built in a repository that
+keeps its work local**, its last section, `## Debrief`, holds everything
+the build wants the person to check, each item with a tick box. `/g` then
+goes through every item with them, before `/publish`. "Which interview"
+below says which job this run does.
+
 This is discussion, not implementation. Change no file except the plan
-document itself, in `plans/`.
+document itself, in `plans/`, or, for local work with no plan, the
+author's notes file `local-landing.md` names.
 
 ## First: pick the plan, and say which
 
@@ -28,6 +35,20 @@ Pick it the same way `/f` does, from the conversation alone:
 Say which, in one line, before anything else. If no plan was mentioned,
 or more than one could be meant, ask which with the question dialog and
 do nothing else until they answer.
+
+## Which interview
+
+Say which, in the same line as the plan:
+
+- **The Debrief**, when every box in the plan's phases is ticked and its
+  `## Debrief` has an unticked box. Follow "The Debrief interview" below,
+  and nothing else in this file but "Ask through the question dialog".
+- **The plan, before `/f`**, otherwise. Follow the rest of this file as
+  it stands.
+
+For local work with no plan, a path to its notes file under
+`local/author-pr-descriptions/` in the argument is the Debrief interview
+on that file.
 
 ## Find what needs asking
 
@@ -105,3 +126,67 @@ When nothing is left to ask, report:
   numbered list of what the person needs to do.
 - **Whether `/f` can start**: yes only when every box in both sections
   is ticked.
+
+## The Debrief interview
+
+`local-landing.md`, beside `/crpd`, sets out the Debrief's shape. Read it
+first, with `readlink -f ~/.claude/skills/crpd/../local-landing.md`, then
+read the whole Debrief and the units it names, with `just unit-log` and
+`just unit-files <n> p`, so each question can say what the item means in
+the code.
+
+### What to ask
+
+Every unticked item, through the question dialog, most consequential
+first:
+
+- **One question for each item** under `### Your call`, `### Worth a
+  second look` and `### Open risks`. Say the item and its unit in plain
+  words, and offer two to four real options, the recommendation first:
+  keeping it as built, and each change that would plainly settle it.
+- **`### Settled` items in batches**, up to four to a multi-select
+  question, asking which, if any, the person disagrees with. An item not
+  picked is agreed.
+- **Never ask about a box under `### Changes to make`.** Those are work
+  to do, ticked by the `/arpd` run that does it.
+
+### Write the answers into the Debrief
+
+After each round, before asking the next:
+
+- **Tick each item answered**, with the answer beside it and "Answered in
+  `/g`" and the date, as an open question is ticked:
+
+  ```markdown
+  - [x] **A returned document keeps its old file name.** - The plan was
+        silent. A new name would break the link in the reviewer's email.
+        My reading. (Unit 2.) Kept as built. Answered in `/g`, 21
+        December 2026.
+  ```
+
+- **A disagreement is ticked too, with "Change:" and what to change**,
+  and gets an unticked box under `### Changes to make`, added if the
+  heading is not there yet, naming the unit and the `/arpd <n>` that
+  makes it:
+
+  ```markdown
+  ### Changes to make
+
+  - [ ] **Give a returned document a new file name.** - From "A returned
+        document keeps its old file name". (Unit 2.) Run `/arpd 2`.
+  ```
+
+- **Never delete an item or an answer.** The Debrief is the record of
+  what the person checked, and it is published with the plan.
+- **Leave the edit uncommitted.** The next `/arpd <n>` folds it into unit
+  `n`, or `/publish` folds it into the last unit.
+
+### Finish the Debrief interview
+
+When nothing is left to ask, report:
+
+- **What was answered**, in a line, and what was changed in the Debrief.
+- **Each change to make**, as a numbered list, each with its unit and the
+  `/arpd <n>` to run.
+- **Whether `/publish` can start**: yes only when every box in the
+  Debrief is ticked, including every change to make.
