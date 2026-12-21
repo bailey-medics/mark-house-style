@@ -24,7 +24,7 @@ This is discussion, not implementation. Change no file except the plan
 document itself, in `plans/`, or, for local work with no plan, the
 author's notes file `local-landing.md` names.
 
-## First: pick the plan, and say which
+## First: pick the plan
 
 Pick it the same way `/f` does, from the conversation alone:
 
@@ -32,13 +32,14 @@ Pick it the same way `/f` does, from the conversation alone:
 2. **Otherwise, the plan most recently mentioned in the chat**, or the
    one you wrote or edited in this conversation.
 
-Say which, in one line, before anything else. If no plan was mentioned,
-or more than one could be meant, ask which with the question dialog and
-do nothing else until they answer.
+Do not announce it: no line naming the plan or the interview before the
+first question. The report at the end names the plan. If no plan was
+mentioned, or more than one could be meant, ask which with the question
+dialog and do nothing else until they answer.
 
 ## Which interview
 
-Say which, in the same line as the plan:
+Decide which, without saying so:
 
 - **The Debrief**, when every box in the plan's phases is ticked and its
   `## Debrief` has an unticked box. Follow "The Debrief interview" below,
@@ -86,15 +87,25 @@ you are unsure whether something is clear, it is not: ask.
 ## Ask through the question dialog
 
 Use `AskUserQuestion`, so each answer is one selection, or typed when
-none fits.
+none fits. **The interview is for answering quickly**, so every word in
+it is one the person needs in order to choose. Anything they would skim
+past is left out.
 
 - **One thing a question.** Atomic: never two decisions in one.
-- **Each question stands on its own.** Say the background in plain
-  words inside the question: which phase, what happens, why it
-  matters. The earlier chat may not be on screen while the dialog is
-  open.
+- **Just ask the question.** Open with what is being decided, not with
+  a label for where it came from: no "Debrief, Worth a second look
+  (unit 13):", no plan or section name, no unit number, no "1 of 5" or
+  other count. Give only the background needed to choose, in a sentence
+  or two of plain words, because the earlier chat may not be on screen.
+  Leave out what the options already say.
+- **The header is the topic in a word or two**, never a repeat of the
+  question.
 - **Two to four real options**, your recommendation first and marked
-  "(Recommended)", each with a description of what it would mean.
+  "(Recommended)". Each description says in a few words what choosing it
+  would do, and nothing the label already says.
+- **Nothing in the chat between rounds.** Write the answers into the
+  plan and ask the next round. No summary of what was just answered,
+  and no note of what comes next: the report at the end says it once.
 - **Up to four questions a round.** Ask the most consequential first.
   After each round, ask follow-ups the answers raised, and carry on
   until nothing is left. There is no limit on rounds.
@@ -121,6 +132,7 @@ Both sections take the shape `.claude/rules/plans.md` sets out.
 
 When nothing is left to ask, report:
 
+- **The plan**, as a link.
 - **What changed in the plan**: the steps an answer changed.
 - **What is still unticked under `## Before running /f`**, as a
   numbered list of what the person needs to do.
@@ -141,9 +153,11 @@ Every unticked item, through the question dialog, most consequential
 first:
 
 - **One question for each item** under `### Your call`, `### Worth a
-  second look` and `### Open risks`. Say the item and its unit in plain
-  words, and offer two to four real options, the recommendation first:
-  keeping it as built, and each change that would plainly settle it.
+  second look` and `### Open risks`. Ask about what the item does, in
+  plain words, as "Ask through the question dialog" sets out: its
+  section and unit are not part of the question. Offer two to four real
+  options, the recommendation first: keeping it as built, and each
+  change that would plainly settle it.
 - **`### Settled` items in batches**, up to four to a multi-select
   question, asking which, if any, the person disagrees with. An item not
   picked is agreed.
@@ -185,6 +199,7 @@ After each round, before asking the next:
 
 When nothing is left to ask, report:
 
+- **The plan**, as a link.
 - **What was answered**, in a line, and what was changed in the Debrief.
 - **Each change to make**, as a numbered list, each with its unit and the
   `/arpd <n>` to run.
