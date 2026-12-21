@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Says how work lands in a repository: "main" for direct commits to main
-# through /cp, "pr" for stacked pull requests through /crpd, or "branch"
-# for one branch and one pull request per piece of work, with one commit
-# per unit, also through /crpd.
+# through /cp, "pr" for stacked pull requests through /crpd, "branch" for
+# one branch and one pull request per piece of work, with one commit per
+# unit, also through /crpd, or "local" for the same branch kept on this
+# machine until /publish pushes it.
 #
 # Usage: landing-mode.sh [--new] [checkout]
 #
@@ -36,6 +37,16 @@
 #     file here says "branch", is an error: the two disagree, and neither
 #     may be guessed.
 #
+# "local" is declared beside "branch", in the same file, with the words
+# "keeps each piece of work local until it is published". It is Mark's own
+# way of working too, for the same reason.
+#
+#   - It needs "branch" declared as well: a local piece of work is a unit
+#     branch that has not been pushed yet. The words without "branch" are
+#     an error, because the file says two things that do not fit.
+#   - A file that says the repository never, or no longer, keeps work
+#     local does not declare it.
+#
 # --new is for a repository so new that GitHub's main has neither file
 # yet: only then are the checkout's own files read instead.
 #
@@ -52,6 +63,9 @@ readonly REFUSED='(never|not|no longer) takes? direct commits|never (commit|push
 
 readonly ONE_PULL_REQUEST='takes one pull request per piece of work'
 readonly NOT_ONE_PULL_REQUEST='(never|not|no longer) takes? one pull request per piece of work'
+
+readonly KEPT_LOCAL='keeps each piece of work local until it is published'
+readonly NOT_KEPT_LOCAL='(never|not|no longer) keeps? each piece of work local'
 
 HOUSE="${LANDING_MODE_HOUSE:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 readonly HOUSE
@@ -174,6 +188,15 @@ main() {
         fi
 
         mode="branch"
+    fi
+
+    if grep -qiF -- "${KEPT_LOCAL}" <<<"${house}" &&
+        ! grep -qiE -- "${NOT_KEPT_LOCAL}" <<<"${house}"; then
+        if [ "${mode}" != "branch" ]; then
+            fail "projects/${name}/rules/${name}.md says ${name} keeps each piece of work local, but not that it takes one pull request per piece of work."
+        fi
+
+        mode="local"
     fi
 
     echo "${mode}"

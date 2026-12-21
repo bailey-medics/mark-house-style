@@ -79,6 +79,8 @@ unit, the skill is `/arpd <n>`.
   with `/arpd` on its branch."
 - **`main`** - stop: "This repository takes direct commits, so use `/cp`."
 - **An error** - stop and report it. Never guess the mode.
+- **Any other answer** - stop and report it: this skill does not know that
+  way of landing work yet. Never fall back to another mode's steps.
 
 ## Steps
 

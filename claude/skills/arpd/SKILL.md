@@ -106,6 +106,8 @@ this was run from.
   amended there. Stop: "This repository takes direct commits, so use
   `/cp`."
 - **An error** - stop and report what it said. Never guess the mode.
+- **Any other answer** - stop and report it: this skill does not know that
+  way of landing work yet. Never fall back to another mode's steps.
 
 ## Before anything
 

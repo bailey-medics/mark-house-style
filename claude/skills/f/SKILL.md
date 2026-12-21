@@ -152,6 +152,8 @@ at the keyboard. Nothing is built, synced or switched before it.
      and suggest a plan for each kind. One run lands work one way.
    - **An error** - stop and report it. Never guess a kind. The one
      exception is a repository the plan itself creates, as below.
+   - **Any other answer** - stop and report it: this skill does not know
+     that way of landing work yet. Never fall back to another kind of run.
 
 **A new repository is the one use of `main` as an argument.** When the
 human typed it, the plan's own step writes a `CLAUDE.md` or `AGENTS.md`

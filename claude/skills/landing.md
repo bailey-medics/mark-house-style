@@ -11,6 +11,8 @@ the file for the way the repository lands work, which
 - **`branch`** - `branch-landing.md`, beside this file. A piece of work is
   one branch and one pull request, and each unit is one commit on it.
   `/crpd` adds a unit, and `/arpd` folds work into a unit already there.
+- **Any other answer** - the skill stops and reports it. A skill never
+  runs another mode's steps for an answer it does not know.
 
 Everything the two skills do the same way, in either mode, is here, once,
 so they cannot drift apart: the rules on what a run may do, the tests,

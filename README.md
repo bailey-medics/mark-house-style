@@ -223,7 +223,11 @@ There is no list of repositories to keep in step, with one exception: it
 prints `branch`, for one pull request per piece of work with one commit
 per unit, when this repository's `projects/<name>/rules/<name>.md` says
 the repository "takes one pull request per piece of work". That way of
-working is Mark's own, in a repository whose instructions are shared. `/f` says which it will
+working is Mark's own, in a repository whose instructions are shared.
+The same file can add that the repository "keeps each piece of work
+local until it is published", and the check then prints `local`: the
+same branch, kept on this machine until `/publish` pushes it. A skill
+given an answer it does not know stops rather than guessing. `/f` says which it will
 use before it builds anything, and stops if a plan mixes the two. Typing
 `/f main` is needed only for a new repository with no instructions on
 GitHub yet. `bats scripts/tests` tests the check.

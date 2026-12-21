@@ -132,6 +132,9 @@ say so.
 1. **Run** `~/github/mark-house-style/scripts/landing-mode.sh --new <repo>`.
    If it fails, stop and report what it said. If it prints `main`, the
    choice is recorded: carry on.
+   If it prints `branch` or `local`, the choice is already recorded in
+   mark-house-style's `projects/` folder: carry on. Any other answer is
+   one this skill does not know: stop and report it.
 2. **If it prints `pr`, read both files**, in the checkout and on
    `origin/main`. If either already says how changes reach `main`, the
    choice is recorded, or is waiting to be pushed: say which, and carry on.

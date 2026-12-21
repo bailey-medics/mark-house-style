@@ -5,7 +5,7 @@
 #
 # Each test has its own checkout, and a bare repository standing in for
 # GitHub, so nothing reaches the network. A second pair stands in for
-# mark-house-style, whose projects folder can declare "branch".
+# mark-house-style, whose projects folder can declare "branch" and "local".
 
 setup() {
     SCRIPT="${BATS_TEST_DIRNAME}/../landing-mode.sh"
@@ -217,4 +217,57 @@ lands_by() {
         house_file projects/sample/rules/sample.md "${sentence}"
         lands_by pr
     done
+}
+
+# --- local, declared in mark-house-style beside branch ------------------
+
+@test "the words with branch in the rules file here mean local" {
+    house_file projects/sample/rules/sample.md $'- **Sample takes one pull request per piece of work.**\n- **Sample keeps each piece of work local until it is published.**'
+
+    lands_by local
+}
+
+@test "the local words count when wrapped across two lines" {
+    house_file projects/sample/rules/sample.md $'Sample takes one pull request per piece of work. It keeps\n  each piece of work local until it is published.'
+
+    lands_by local
+}
+
+@test "the local words without branch are an error, not a mode" {
+    house_file projects/sample/rules/sample.md 'Sample keeps each piece of work local until it is published.'
+
+    run "$SCRIPT" "${CHECKOUT}"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"not that it takes one pull request per piece of work"* ]]
+    [ -z "$("$SCRIPT" "${CHECKOUT}" 2>/dev/null)" ]
+}
+
+@test "local here against direct commits there is an error, not a mode" {
+    push_file CLAUDE.md 'This repository takes direct commits to `main`.'
+    house_file projects/sample/rules/sample.md $'Sample takes one pull request per piece of work.\nSample keeps each piece of work local until it is published.'
+
+    run "$SCRIPT" "${CHECKOUT}"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"says it takes direct commits"* ]]
+}
+
+@test "saying it does not keep work local leaves branch" {
+    local sentence
+
+    for sentence in \
+        'Sample no longer keeps each piece of work local until it is published.' \
+        'Sample never keeps each piece of work local until it is published.' \
+        'Sample does not keep each piece of work local until it is published.'; do
+        house_file projects/sample/rules/sample.md $'Sample takes one pull request per piece of work.\n'"${sentence}"
+        lands_by branch
+    done
+}
+
+@test "an unpushed local line here changes nothing" {
+    house_file projects/sample/rules/sample.md 'Sample takes one pull request per piece of work.'
+    echo 'Sample keeps each piece of work local until it is published.' >> "${HOUSE}/projects/sample/rules/sample.md"
+
+    lands_by branch
 }
