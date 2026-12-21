@@ -1458,3 +1458,17 @@ unit_file() {
 
     [[ "${output}" != *"Local: not on GitHub yet."* ]]
 }
+
+@test "publish on a base GitHub no longer has points to unit-sync" {
+    local_mode
+    base_on_github
+    echo "one" > one.txt
+    unit new topic "Unit one" feature/base
+    git --git-dir="${REMOTE}" branch --quiet -D feature/base
+
+    run unit publish "Topic: one unit" "$(description)"
+
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"just unit-sync"* ]]
+    run ! on_github feature/topic
+}

@@ -38,7 +38,7 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] Add `unit-publish` to `unit-help`'s list and to `README.md`'s section on the unit recipes. `unit-help` reads its list from `just --list`, so it shows the new recipe without a change. `README.md` lists no unit recipes one by one, so the recipe went into `branch-landing.md`'s list instead, beside `unit-submit`.
 
-- [ ] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out.
+- [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `bbf68c6`. One fix, with a failing test first: on a branch built on another piece of work whose branch GitHub no longer has, `unit-publish` said only that the base could not be fetched. Its base has usually merged, so it now says to run `just unit-sync`, proved by "publish on a base GitHub no longer has points to unit-sync". A `gh` that fails while `unit-submit` asks for the open pull request reads as none, so in `local` mode it refuses, which is the safe way round.
 
 ## Phase 3: The local landing rules and the Debrief
 

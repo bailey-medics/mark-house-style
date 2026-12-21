@@ -958,8 +958,9 @@ require_level_with_base() {
     base="$(recorded_base)"
 
     if [ -n "${base}" ]; then
-        git fetch --quiet origin "${base}" ||
-            fail "Could not fetch ${base} from GitHub, so nothing was pushed."
+        git fetch --quiet origin "${base}" 2>/dev/null ||
+            fail "Could not fetch ${base} from GitHub, so nothing was pushed." \
+                "If its pull request has merged, move the units onto origin/$(trunk) with: just unit-sync"
 
         if [ "$(base_commit)" != "$(git rev-parse "origin/${base}")" ]; then
             fail "origin/${base} has moved on since these units were put on it." \
