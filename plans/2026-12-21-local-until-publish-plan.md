@@ -192,18 +192,6 @@ So Turva gains a fourth landing mode, `local`. The landing skills commit, review
 
 - [x] Review this phase as `/r fix` does, once `/cp` has landed it, and land any fixes with `/cp`, as the Decisions set out. Reviewed on 21 December 2026, after `075cdba`. Nothing to fix. Every Turva rule that assumed a push on each run, the plan link, the targeted tests and the force-push exception, now says how it holds while work is local, and the full gates `/publish` looks for are named.
 
-## Human walk through
-
-In a fresh Turva worktree on `main`, with the stack up and the demo data seeded, after Phase 9 has landed. About 15 minutes, using a small fictional change to one page's wording.
-
-1. [ ] Write a two-step plan for the change with `/p`, then build it with `/f`. The report says the work is local, gives the plan's path and names `/g` and `/publish` as next.
-2. [ ] Run `just unit-log`. It lists the units and says "Local: not on GitHub yet". On GitHub, the branch does not appear.
-3. [ ] Open the plan in VS Code's Markdown preview. It ends with `## Debrief`, every item has an empty tick box, and the screenshot of the changed page shows.
-4. [ ] Run `just unit-submit`. It refuses, and says to run `/publish`.
-5. [ ] Run `/g` on the plan. It says it is checking the Debrief, asks about each item, and ticks each one with your answer. Answer one with a change: it appears under `### Changes to make` with its `/arpd <n>`.
-6. [ ] Run `/publish` before making that change. It refuses and names the unticked box. Run the `/arpd <n>` it named, then `/publish` again.
-7. [ ] Open the pull request it links. It is ready for review, not a draft. The description shows one or two sentences, the plan link and one screenshot, with "Summary for reviewers" folded below. The plan link opens the plan at the pull request's latest commit, with the ticked Debrief.
-
 ## Decisions
 
 - **Work stays local until it is published.** Mark decided on 21 December 2026, because Marcus does not want to see work before it is ready, nor the long descriptions written while it is built, even on a draft. The cost is that unpublished work lives in one worktree on one disk.
@@ -227,5 +215,7 @@ In a fresh Turva worktree on `main`, with the stack up and the demo data seeded,
 - **The open drafts finish as they are.** #361, #325 and #321 were opened before local mode, so they keep branch mode's long description until Mark runs `/pr-condense` on each, which then gives them the new shape.
 
 - **The full gates run at `/publish`, not per unit.** Turva's rule keeps tests targeted per unit because CI runs the full suites on every push. In local mode CI sees nothing until `/publish`, so `/publish` runs the full gates first, to keep CI's first sight of the work from being a wall of red.
+
+- **No human walk through.** Mark took the work as done on 21 December 2026 and dropped the walk through, so the plan has none.
 
 - **Every phase gets an edge-case review before the next starts**, as in the single pull request landing plan: after `/cp` lands a phase, review its commit as `/r fix` does, fix each confirmed finding with a failing test first, and land the fixes, with the tick on the phase's review box, through `/cp`.
