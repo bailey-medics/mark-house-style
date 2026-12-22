@@ -156,6 +156,15 @@ what is particular to Turva.
 
 ## Issues
 
+- **Ask Mark where each thing found while working goes**: `todo.md` or
+  a new issue. Never guess and never default to either, whether he means
+  to do the work himself or it needs other developers' input. The list is
+  `~/github/turva/local/todo.md`, in the main worktree's git-ignored
+  `local/`, so every worktree reads and writes the same copy by that
+  path. Give each item a tick box, a bold one-line statement, when and
+  where it was found, what goes wrong and where in the code to look.
+- **Nothing in `todo.md` goes into a commit, a pull request or an issue**
+  unless Mark asks.
 - **Every new issue goes on the turva-uk project board, in the `Triage`
   column.** A person decides priority, owner and timing there, so never put
   a new issue straight into a working column or set its priority.
