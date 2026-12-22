@@ -4,8 +4,13 @@
 # each issue's description linking the pull request, moves the issue to
 # Done on every project board it sits on, and closes it as completed. An
 # issue already closed, as GitHub closes one a closing link names, gets
-# all of that but the closing, and stays closed. /close-issues runs it; it decides which boxes are confirmed, and asks
-# the person about the rest.
+# all of that but the closing, and stays closed. /close-issues runs it; it
+# decides which boxes are confirmed, and asks the person about the rest.
+#
+# It closes out items of a repository's local to-do list the same way:
+# ticks the item, adds the line linking the pull request to its end and
+# moves it under ## Done. Nothing links a pull request to an item, so the
+# caller names the item, by its statement, once the person has agreed.
 #
 # Usage:
 #   close-issues.sh pr [<pull request>]
@@ -29,6 +34,14 @@
 #       Closes the issue out, as the first paragraph says. --tick names a
 #       box by its number from `checklist`; --note adds a paragraph after
 #       the line linking the pull request.
+#   close-issues.sh todo <to-do list>
+#       Lists the items under ## To do, one a line: the statement, its
+#       opening bold text, and the item's whole text, split by a tab.
+#   close-issues.sh todo-close <to-do list> <pull request> <statement>
+#           [--note <text>]
+#       Ticks the item with that statement, adds the line linking the
+#       pull request to its end and moves it to the top of ## Done.
+#       --note adds a line after it.
 #
 # What `close` refuses, with exit code 2 and nothing changed:
 #
@@ -39,6 +52,11 @@
 #   - a board the issue sits on with no Status column named Done, or the
 #     name given with --done-column;
 #   - a box number the checklist does not have.
+#
+# What `todo-close` refuses, the same way: a pull request that has not
+# merged, a statement no item has or more than one has, and an item
+# already under ## Done for another pull request. It stops, changing
+# nothing, if another session wrote the list while it was working.
 #
 # Everything is checked before anything is changed. It never comments on
 # an issue: the outcome goes at the end of the issue's description. A
@@ -99,6 +117,26 @@ pr_state() {
         | jq -r '"number=\(.number)", "state=\(.state)",
                  "merged_at=\(.mergedAt // "")",
                  "merge_commit=\(.mergeCommit.oid // "")"'
+}
+
+# Prints the line that records the pull request, such as "Done in #326,
+# merged on 15 December 2026 as 71c3ceb….", or refuses when it has not
+# merged. The second argument names what is then left as it is.
+done_line() {
+    local pr="$1"
+    local subject="$2"
+    local json state date sha
+
+    json="$(gh pr view "${pr}" --json number,state,mergedAt,mergeCommit)"
+    state="$(jq -r '.state' <<< "${json}")"
+    if [ "${state}" != "MERGED" ]; then
+        refuse "#${pr} has not merged (it is ${state}), so ${subject} is left as it is."
+    fi
+
+    date="$(LC_ALL=C date -u -d "$(jq -r '.mergedAt' <<< "${json}")" '+%-d %B %Y')"
+    sha="$(jq -r '.mergeCommit.oid' <<< "${json}")"
+
+    echo "Done in #${pr}, merged on ${date} as ${sha}."
 }
 
 cmd_wait() {
@@ -237,14 +275,8 @@ cmd_close() {
     done
 
     # Check everything first, so a refusal leaves the issue as it was.
-    local pr_json state merged_at sha
-    pr_json="$(gh pr view "${pr}" --json number,state,mergedAt,mergeCommit)"
-    state="$(jq -r '.state' <<< "${pr_json}")"
-    if [ "${state}" != "MERGED" ]; then
-        refuse "#${pr} has not merged (it is ${state}), so #${issue} is left as it is."
-    fi
-    merged_at="$(jq -r '.mergedAt' <<< "${pr_json}")"
-    sha="$(jq -r '.mergeCommit.oid' <<< "${pr_json}")"
+    local line
+    line="$(done_line "${pr}" "#${issue}")"
 
     local json open_subs missing
     json="$(issue_json "${issue}")"
@@ -277,7 +309,6 @@ cmd_close() {
 
     # The description: tick the boxes, then add the line linking the pull
     # request, once.
-    local line date
     if [ "${ticks}" = "," ]; then
         cp "${body}" "${new}"
     else
@@ -287,9 +318,6 @@ cmd_close() {
     if grep -qF "Done in #${pr}," "${new}"; then
         echo "appended=already"
     else
-        date="$(LC_ALL=C date -u -d "${merged_at}" '+%-d %B %Y')"
-        line="Done in #${pr}, merged on ${date} as ${sha}."
-
         # Strip trailing blank lines, so the addition sits one blank line
         # below the description whatever it ended with.
         sed -i -e ':a' -e '/^\n*$/{$d;N;ba' -e '}' "${new}"
@@ -346,6 +374,214 @@ cmd_close() {
     fi
 }
 
+# Prints each item of a to-do list as its section, first line, last line,
+# mark, the indent of its follow-on lines, its statement and its whole
+# text on one line, split by tabs. An item is a top-level box and the
+# indented lines below it. Its statement is its opening bold text, or its
+# first line when it opens with none.
+todo_items() {
+    awk '
+        function flush(    statement, rest, end) {
+            if (!start) {
+                return
+            }
+            gsub(/\t/, " ", text)
+            statement = text
+            if (substr(text, 1, 2) == "**") {
+                rest = substr(text, 3)
+                end = index(rest, "**")
+                if (end) {
+                    statement = substr(rest, 1, end - 1)
+                }
+            }
+            print section "\t" start "\t" last "\t" mark "\t" indent "\t" statement "\t" text
+            start = 0
+        }
+        { sub(/\r$/, "") }
+        /^## / {
+            flush()
+            section = substr($0, 4)
+            sub(/[[:space:]]+$/, "", section)
+            next
+        }
+        /^[-*+] \[[ xX]\] / {
+            flush()
+            start = NR
+            last = NR
+            mark = (substr($0, 4, 1) == " ") ? " " : "x"
+            text = substr($0, 7)
+            indent = ""
+            next
+        }
+        start && /^[ \t]+[^ \t]/ {
+            last = NR
+            line = $0
+            if (indent == "") {
+                match(line, /^[ \t]+/)
+                indent = substr(line, 1, RLENGTH)
+            }
+            sub(/^[ \t]+/, "", line)
+            text = text " " line
+            next
+        }
+        { flush() }
+        END { flush() }
+    ' "$1"
+}
+
+cmd_todo() {
+    local file="$1"
+
+    [ -f "${file}" ] || fail "No to-do list at ${file}."
+    todo_items "${file}" | awk -F'\t' '$1 == "To do" { print $6 "\t" $7 }'
+}
+
+cmd_todo_close() {
+    local file="$1"
+    local pr="$2"
+    local statement="$3"
+    shift 3
+
+    local note=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --note)
+                [ -n "${2:-}" ] || fail "--note takes the text to add."
+                note="$2"
+                shift 2
+                ;;
+            *)
+                fail "Unknown option: $1"
+                ;;
+        esac
+    done
+
+    [ -f "${file}" ] || fail "No to-do list at ${file}."
+    [ -n "${statement}" ] || fail "todo-close takes the item's statement, as todo prints it."
+
+    # Check everything first, so a refusal leaves the list as it was.
+    local line
+    line="$(done_line "${pr}" "the to-do list")"
+
+    local before matches count
+    before="${WORK}/todo-before.md"
+    cp "${file}" "${before}"
+    matches="$(todo_items "${before}" | STATEMENT="${statement}" awk -F'\t' '$6 == ENVIRON["STATEMENT"]')"
+    count="$(grep -c . <<< "${matches}" || true)"
+
+    if [ "${count}" -eq 0 ]; then
+        refuse "No item in ${file} reads \"${statement}\". Nothing was changed."
+    fi
+    if [ "${count}" -gt 1 ]; then
+        refuse "${count} items in ${file} read \"${statement}\". Nothing was changed."
+    fi
+
+    # cut, not read, since a tab is white space to read and an empty
+    # field, such as an item with no follow-on lines, would shift the rest.
+    local section start last indent text
+    section="$(cut -f 1 <<< "${matches}")"
+    start="$(cut -f 2 <<< "${matches}")"
+    last="$(cut -f 3 <<< "${matches}")"
+    indent="$(cut -f 5 <<< "${matches}")"
+    text="$(cut -f 7 <<< "${matches}")"
+
+    if [ "${section}" = "Done" ]; then
+        if [[ "${text}" == *"Done in #${pr},"* ]]; then
+            echo "item=${statement}"
+            echo "todo=already"
+            return
+        fi
+        refuse "\"${statement}\" is already under ## Done, for another pull request. Nothing was changed."
+    fi
+    if [ "${section}" != "To do" ]; then
+        refuse "\"${statement}\" is under ## ${section}, not ## To do. Nothing was changed."
+    fi
+
+    # Tick the item, add the line to its end and move it to the top of
+    # ## Done, which is added at the end of the list when it has none.
+    local working new done_heading
+    working="${WORK}/todo-working.md"
+    new="${WORK}/todo-new.md"
+    tr -d '\r' < "${before}" > "${working}"
+
+    if ! grep -qx '## Done' "${working}"; then
+        sed -i -e ':a' -e '/^\n*$/{$d;N;ba' -e '}' "${working}"
+        printf '\n## Done\n' >> "${working}"
+    fi
+    done_heading="$(grep -nx '## Done' "${working}" | head -n 1 | cut -d: -f1)"
+
+    ADD_LINE="${indent:-      }${line}" \
+        ADD_NOTE="${note:+${indent:-      }${note}}" \
+        awk -v s="${start}" -v e="${last}" -v d="${done_heading}" '
+            NR == FNR {
+                if (FNR == s - 1 && $0 ~ /^[[:space:]]*$/) {
+                    blank_before = 1
+                }
+                if (FNR >= s && FNR <= e) {
+                    item = $0
+                    if (FNR == s) {
+                        item = substr(item, 1, 3) "x" substr(item, 5)
+                    }
+                    block = block item "\n"
+                }
+                if (FNR == e) {
+                    block = block ENVIRON["ADD_LINE"] "\n"
+                    if (ENVIRON["ADD_NOTE"] != "") {
+                        block = block ENVIRON["ADD_NOTE"] "\n"
+                    }
+                }
+                next
+            }
+            FNR >= s && FNR <= e { next }
+            FNR == e + 1 && blank_before && /^[[:space:]]*$/ { next }
+            FNR == d {
+                print
+                pending = 1
+                next
+            }
+            pending && /^[[:space:]]*$/ {
+                print
+                blank_after = 1
+                next
+            }
+            pending {
+                if (!blank_after) {
+                    print ""
+                }
+                printf "%s", block
+                if (/^#/) {
+                    print ""
+                }
+                pending = 0
+            }
+            { print }
+            END {
+                if (pending) {
+                    if (!blank_after) {
+                        print ""
+                    }
+                    printf "%s", block
+                }
+            }
+        ' "${working}" "${working}" > "${new}"
+
+    # Another session may have written the list since it was read: then
+    # leave its change alone and say so.
+    if ! cmp -s "${before}" "${file}"; then
+        fail "${file} changed while it was being closed out. Nothing was changed; run it again."
+    fi
+
+    local temporary
+    temporary="$(mktemp "${file}.XXXXXX")"
+    cp "${new}" "${temporary}"
+    chmod --reference="${file}" "${temporary}"
+    mv -f "${temporary}" "${file}"
+
+    echo "item=${statement}"
+    echo "todo=closed"
+}
+
 main() {
     local command="${1:-}"
 
@@ -379,6 +615,15 @@ main() {
             [ "$#" -ge 2 ] || usage
             numbers_or_usage "$1" "$2"
             cmd_close "$@"
+            ;;
+        todo)
+            [ "$#" -eq 1 ] || usage
+            cmd_todo "$1"
+            ;;
+        todo-close)
+            [ "$#" -ge 3 ] || usage
+            numbers_or_usage "$2"
+            cmd_todo_close "$@"
             ;;
         *)
             usage

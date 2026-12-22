@@ -375,3 +375,175 @@ Done in #326, merged on 15 December 2026 as abc.
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"Usage:"* ]]
 }
+
+# Writes a to-do list in the shape the local lists use: two items under
+# ## To do, each over several lines, and an empty ## Done.
+todo_list() {
+    TODO="${BATS_TEST_TMPDIR}/todo.md"
+    cat > "${TODO}" <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+- [ ] **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+- [ ] **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+
+## Done
+
+LIST
+}
+
+@test "todo lists the items under To do by statement, with their whole text" {
+    todo_list
+
+    run bash "${SCRIPT}" todo "${TODO}"
+    [ "${status}" -eq 0 ]
+    [ "${#lines[@]}" -eq 2 ]
+    [ "$(cut -f 1 <<< "${lines[0]}")" = "A page keeps looking signed in." ]
+    [[ "$(cut -f 2 <<< "${lines[0]}")" == *'The app reads the session once (`frontend/src/auth/SessionProvider.tsx`).' ]]
+    [ "$(cut -f 1 <<< "${lines[1]}")" = "An older create page is still live." ]
+}
+
+@test "todo-close ticks the item, adds the link and moves the whole item to Done" {
+    todo_list
+    pull_request 326 MERGED
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=closed"* ]]
+
+    diff "${TODO}" - <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+- [ ] **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+
+## Done
+
+- [x] **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+LIST
+}
+
+@test "todo-close puts the newest item first, and leaves one blank line where To do empties" {
+    todo_list
+    pull_request 326 MERGED
+    pull_request 330 MERGED
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    [ "${status}" -eq 0 ]
+    run bash "${SCRIPT}" todo-close "${TODO}" 330 "An older create page is still live." --note "Retired, with its list page."
+    [ "${status}" -eq 0 ]
+
+    diff "${TODO}" - <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+## Done
+
+- [x] **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+      Done in #330, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Retired, with its list page.
+- [x] **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+LIST
+}
+
+@test "todo-close adds a Done section when the list has none" {
+    TODO="${BATS_TEST_TMPDIR}/todo.md"
+    printf '## To do\n\n- [ ] **One thing.** Found today.\n' > "${TODO}"
+    pull_request 326 MERGED
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "One thing."
+    [ "${status}" -eq 0 ]
+
+    diff "${TODO}" - <<'LIST'
+## To do
+
+## Done
+
+- [x] **One thing.** Found today.
+      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+LIST
+}
+
+@test "a second todo-close changes nothing it has already done" {
+    todo_list
+    pull_request 326 MERGED
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    [ "${status}" -eq 0 ]
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=already"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+}
+
+@test "todo-close refuses an item already done for another pull request" {
+    todo_list
+    pull_request 326 MERGED
+    pull_request 330 MERGED
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 330 "A page keeps looking signed in."
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *"already under ## Done, for another pull request"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+}
+
+@test "todo-close refuses a pull request that has not merged, and changes nothing" {
+    todo_list
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+    pull_request 326 OPEN
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *"#326 has not merged (it is OPEN), so the to-do list is left as it is."* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+}
+
+@test "todo-close refuses a statement no item has, or more than one has" {
+    todo_list
+    pull_request 326 MERGED
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking"
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *'No item in'*'reads "A page keeps looking".'* ]]
+
+    printf -- '- [ ] **An older create page is still live.** Again.\n' >> "${TODO}"
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "An older create page is still live."
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *'2 items in'* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+}
+
+@test "todo and todo-close stop on a missing list or wrong arguments" {
+    run bash "${SCRIPT}" todo "${BATS_TEST_TMPDIR}/none.md"
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"No to-do list at"* ]]
+
+    run bash "${SCRIPT}" todo-close "${BATS_TEST_TMPDIR}/none.md" abc "Item."
+    [ "${status}" -eq 1 ]
+    [[ "${output}" == *"Usage:"* ]]
+}

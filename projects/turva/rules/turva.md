@@ -70,6 +70,9 @@ what is particular to Turva.
   `### Open risks`.
 - **No readability command**: the description is not scored.
 - **No other repositories**: a repository argument is an error here.
+- **The to-do list is `~/github/turva/local/todo.md`**, so
+  `/close-issues` closes out the items a merged pull request fixed there
+  as well as its issues, once Mark agrees each one.
 - **A Clinical Safety Officer decides** any new or changed hazard in
   `SAFETY.md`, and any change to how risk level is derived from severity
   and likelihood. A plan records who decides them, not a value the run

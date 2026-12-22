@@ -1,6 +1,6 @@
 ---
 name: close-issues
-description: "Close out the issues a merged pull request finished: tick the checklist boxes it can confirm, add a line to the end of each issue's description linking the pull request, move each issue to Done on its boards, and close it if it is still open"
+description: "Close out the issues a merged pull request finished: tick the checklist boxes it can confirm, add a line to the end of each issue's description linking the pull request, move each issue to Done on its boards, and close it if it is still open. Items it finished on the repository's local to-do list are ticked and moved to Done there too"
 argument-hint: "[pull request number]"
 allowed-tools: Bash(~/github/mark-house-style/scripts/close-issues/close-issues.sh:*), Bash(readlink:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(git grep:*), Bash(git fetch:*), Bash(git rev-parse:*), Bash(git -C *), Bash(gh pr view:*), Bash(gh pr checks:*), Bash(gh pr diff:*), Bash(gh issue view:*), Bash(gh run view:*), Bash(gh run list:*)
 disallowed-tools: Bash(gh issue comment:*), Bash(gh pr comment:*), Bash(gh issue edit:*), Bash(gh issue close:*), Bash(gh issue reopen:*), Bash(gh project:*), Bash(gh api:*), Bash(gh pr merge:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(gh stack merge:*), Bash(git commit:*), Bash(git push:*), Bash(git rebase:*), Bash(git reset:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge, mcp__github__add_issue_comment
@@ -28,6 +28,13 @@ For each issue the pull request finished, it:
 issue itself when a pull request with a closing link to it merges, and
 leaves its checklist unticked and its card where it was. So a closed
 issue is closed out like an open one: only the closing is skipped.
+
+**It closes out to-do items too**, when the repository keeps a local
+to-do list and the pull request fixed something on it. The item is
+ticked, gets the same line linking the pull request, and moves to the
+top of the list's `## Done` section. Nothing links a pull request to an
+item, since the list stays out of commits and pull requests, so **every
+item is confirmed with the person** before it is closed.
 
 **It never comments on an issue.** The outcome goes at the end of the
 description, where the next reader looks first. **It never merges
@@ -90,6 +97,8 @@ repository. Anything else is an error: stop and ask what was meant.
    - **Ask when it is not plain**, with the question dialog: more than
      one issue could be meant, or none is named. List the candidates,
      with your recommendation first, and allow more than one.
+   - **No issue at all is fine** when the work was for a to-do item
+     instead: carry on to step 5, and skip steps 3 and 4.
    - **An issue already closed is not skipped.** Whether an issue was
      finished by the pull request is decided as for an open one, by the
      rules above. Its state does not change that: GitHub closes the
@@ -152,9 +161,48 @@ repository. Anything else is an error: stop and ask what was meant.
    move, is reported as it is. Run it again once the cause is fixed; it
    picks up where it stopped.
 
+5. **Close out the to-do items it fixed.** Only when the repository's
+   "For the shared skills" section names a to-do list; otherwise skip
+   this step.
+
+   ```bash
+   "$script" todo <to-do list>
+   ```
+
+   Each line is an item under `## To do`: its statement, then its whole
+   text, split by a tab.
+
+   - **Look for the items the pull request fixed.** Compare each item's
+     statement, and the code it names, with the pull request's diff, its
+     description and the plan it links.
+   - **Always ask**, with the question dialog, even when the match looks
+     plain: no link proves it. List the likely items, your best guess
+     first, and allow more than one. Say why each one matches. When none
+     looks likely, ask once whether any item was fixed, naming the two or
+     three closest, and accept "None".
+   - **Agree only with evidence on `main`**, as for a box in step 3: the
+     item says what goes wrong and where, so check that code. When the
+     fix did only part of what the item asks, say so in the question.
+     Offer to close it with a note, or to leave it under `## To do`.
+   - **Close each one the person agrees**, naming it by its statement
+     exactly as `todo` printed it:
+
+     ```bash
+     "$script" todo-close <to-do list> <number> "<statement>" [--note "<text>"]
+     ```
+
+     `--note` follows the same rules as in step 4. The script refuses,
+     with exit code 2 and nothing changed, a pull request that has not
+     merged, a statement no item or more than one item has, and an item
+     already under `## Done` for another pull request. Report a refusal
+     as it is. A second run on the same item prints `todo=already` and
+     changes nothing.
+   - **Nothing from the list goes on GitHub.** Leave the item's text out
+     of any issue note in step 4.
+
 ## Writing
 
-Anything this skill writes on GitHub, the note above, follows the
+Anything this skill writes, the notes above, follows the
 person's writing rules: British English, short sentences, no em or en
 dashes, and no mention of AI authorship.
 
@@ -163,8 +211,9 @@ dashes, and no mention of AI authorship.
 Reply with each issue closed out: its number, the boxes ticked and any
 left unticked, the boards it moved on, and that it is closed, or that
 it was closed already (`closed=already`). Name any
-issue left open, and why. Finish with the `## TL;DR` the person's working
+issue left open, and why. Then each to-do item moved to `## Done`, by
+its statement, and any the person chose to leave under `## To do`. Finish with the `## TL;DR` the person's working
 instructions ask for.
 
 **The authorisation ends with the run.** Running `/close-issues` covers
-the issues of that one pull request, once.
+the issues and to-do items of that one pull request, once.
