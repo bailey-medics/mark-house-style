@@ -48,7 +48,10 @@ CHIME="${TURVA_NOTIFY_CHIME:-0}"
 # other folder uses the app of its own name, less a worktree's number, such
 # as arnie-notifier.app for arnie or arnie-2, where icons/<name>.png has
 # made one: a logo, or bold initials for a repository without one. A folder
-# with no app built gets the general notifier, a bell. Only a notifier can run notification-focus.sh
+# with no app built gets the general notifier, a bell. The update checks'
+# banners, in the group "updates", come from no folder, so they get the
+# Updates notifier, which gives them an entry of their own in System
+# Settings, Notifications. Only a notifier can run notification-focus.sh
 # when the banner is clicked: the plain banner below can't, and a click on
 # it only brings some application forward, such as Finder. An app named in
 # TURVA_NOTIFY_APP is used for every banner instead.
@@ -57,7 +60,11 @@ NOTIFIER_DIR="${TURVA_NOTIFY_APP_DIR:-$HOME/Applications}"
 if [ -n "${TURVA_NOTIFY_APP:-}" ]; then
     NOTIFIER_APP="$TURVA_NOTIFY_APP"
 else
-    folder="$(basename "${cwd:-$title}")"
+    if [ "$group" = "updates" ]; then
+        folder="updates"
+    else
+        folder="$(basename "${cwd:-$title}")"
+    fi
 
     case "$folder" in
         quillmedical | quillmedical-*) NOTIFIER_APP="$NOTIFIER_DIR/quill-notifier.app" ;;

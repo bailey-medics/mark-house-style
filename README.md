@@ -144,6 +144,9 @@ stopped running, on the Mac's screen.
 - **The banner** on the Mac is a macOS notification after an upgrade, and
   whenever the Mac's problems change, plus a line in each new terminal for
   as long as a problem lasts. When both machines are well, neither shows.
+  Both machines' banners come from the Updates notifier, built by
+  `just -g rfb`, so System Settings, Notifications can set Updates alone
+  to stay on screen until dismissed.
 - **`just -g ups`** - show the problems now. **`just -g upn`** - run the
   check now, which on the Mac upgrades first.
 

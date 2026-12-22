@@ -130,10 +130,12 @@ show_banner() {
         body="${body} (and $((count - 1)) more: open a terminal)"
     fi
 
-    osascript \
-        -e 'on run argv' \
-        -e 'display notification (item 1 of argv) with title "Updates need attention"' \
-        -e 'end run' "${body}" >/dev/null 2>&1 || true
+    # Posted through the banner scripts, so it comes from the Updates
+    # notifier rather than Script Editor. Nothing is spoken: the check runs
+    # at 04:30, or on waking.
+    "${here}/../notification/notification-show.sh" \
+        "Updates need attention" "${body}" "updates" "" \
+        >/dev/null 2>&1 || true
 }
 
 main() {

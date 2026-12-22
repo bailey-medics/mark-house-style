@@ -1,7 +1,9 @@
 #!/usr/bin/env bats
 # Tests for update-mac.sh, the Mac's weekly Homebrew upgrade and report.
 #
-# brew, ssh, osascript and uname are stubs on PATH that record each call.
+# brew, ssh, say and uname are stubs on PATH that record each call, and the
+# banner is posted through a stub notifier app that records it as
+# "notifier ...".
 # brew prints BREW_OUTDATED for "outdated" and fails "update" when
 # BREW_UPDATE_FAILS is set; ssh prints SSH_OUTPUT, or fails when SSH_FAILS
 # is set. So nothing here upgrades anything or opens a connection.
@@ -38,10 +40,28 @@ if [ -n "$SSH_FAILS" ]; then exit 255; fi
 printf '%s\n' "$SSH_OUTPUT"
 STUB
 
-    printf '#!/bin/sh\necho "osascript $*" >> "$CALLS"\n' > "${STUBS}/osascript"
+    printf '#!/bin/sh\necho "say $*" >> "$CALLS"\n' > "${STUBS}/say"
     printf '#!/bin/sh\necho Darwin\n' > "${STUBS}/uname"
     chmod +x "${STUBS}"/*
     export PATH="${STUBS}:${PATH}"
+
+    stub_notifier
+}
+
+# A notifier app for the banner scripts to post through, so no real banner
+# appears.
+stub_notifier() {
+    local app="${BATS_TEST_TMPDIR}/updates-notifier.app"
+
+    mkdir -p "${app}/Contents/MacOS"
+    cat > "${app}/Contents/MacOS/terminal-notifier" <<'EOF'
+#!/bin/sh
+echo "notifier $*" >> "$CALLS"
+EOF
+    chmod +x "${app}/Contents/MacOS/terminal-notifier"
+
+    export TURVA_NOTIFY_APP="${app}"
+    export TURVA_NOTIFY_BANNERS="${BATS_TEST_TMPDIR}/banners"
 }
 
 # Writes this Mac's status as checked that many hours ago.
@@ -196,14 +216,24 @@ stuck remote-tool: it needs libthing"
 
     run "$SCRIPT"
 
-    called '^osascript .*MacBook: 1 update is stuck: git'
+    called '^notifier .*MacBook: 1 update is stuck: git'
+}
+
+@test "the banner is titled, grouped as updates and not spoken" {
+    BREW_OUTDATED="git (2.50.0) < 2.56.1"
+
+    run "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    called '^notifier -title Updates need attention -message MacBook: 1 update is stuck: git .*-group updates'
+    no_call '^say'
 }
 
 @test "no banner is shown after a clean upgrade" {
     run "$SCRIPT"
 
     [ "$status" -eq 0 ]
-    no_call '^osascript'
+    no_call '^notifier'
 }
 
 @test "between upgrades a problem already shown is not shown again" {
@@ -217,7 +247,7 @@ stuck remote-tool: it needs libthing"
     run "$SCRIPT"
 
     [ "$status" -eq 0 ]
-    no_call '^osascript'
+    no_call '^notifier'
 }
 
 @test "between upgrades a new problem on the server is shown" {
@@ -229,5 +259,5 @@ stuck remote-tool: it needs libthing"
 
     run "$SCRIPT"
 
-    called '^osascript .*Server: 1 update is stuck: remote-tool'
+    called '^notifier .*Server: 1 update is stuck: remote-tool'
 }

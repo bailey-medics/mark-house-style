@@ -665,7 +665,7 @@ stub_branded_apps() {
     export TURVA_NOTIFY_SPEAK=0
     unset TURVA_NOTIFY_APP
 
-    for name in quill turva juttu arnie digest kaiku mark-entertainment mark-house-style general; do
+    for name in quill turva juttu arnie digest kaiku mark-entertainment mark-house-style updates general; do
         mkdir -p "${HOME}/Applications/${name}-notifier.app/Contents/MacOS"
         cat >"${HOME}/Applications/${name}-notifier.app/Contents/MacOS/terminal-notifier" <<EOF
 #!/bin/bash
@@ -681,6 +681,15 @@ echo "plain" >>"${BATS_TEST_TMPDIR}/apps-used"
 EOF
     chmod +x "${bin}/osascript"
     export PATH="${bin}:${PATH}"
+}
+
+# The icon a banner from this folder, in this group, is posted with.
+icon_for_group() {
+    local folder="$1"
+    local group="$2"
+
+    "${BATS_TEST_DIRNAME}/../notification-show.sh" "${folder}" "Done" "${group}" "s" "/home/mark/github/${folder}"
+    cat "${BATS_TEST_TMPDIR}/apps-used"
 }
 
 # The icon a banner from this folder is posted with.
@@ -782,6 +791,34 @@ icon_for() {
 
     [ "$status" -eq 0 ]
     [ "$output" = "plain" ]
+}
+
+@test "the update checks' banners get the Updates icon, from no folder" {
+    stub_branded_apps
+
+    run "${BATS_TEST_DIRNAME}/../notification-show.sh" "Updates need attention" "MacBook: 1 update is stuck: git" "updates" ""
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "${BATS_TEST_TMPDIR}/apps-used")" = "updates" ]
+}
+
+@test "an update banner naming a project's folder still gets the Updates icon" {
+    stub_branded_apps
+
+    run icon_for_group quillmedical-6 updates
+
+    [ "$status" -eq 0 ]
+    [ "$output" = "updates" ]
+}
+
+@test "update banners fall back to the general notifier before Updates is built" {
+    stub_branded_apps
+    rm -rf "${HOME}/Applications/updates-notifier.app"
+
+    run "${BATS_TEST_DIRNAME}/../notification-show.sh" "Updates need attention" "MacBook: 1 update is stuck: git" "updates" ""
+
+    [ "$status" -eq 0 ]
+    [ "$(cat "${BATS_TEST_TMPDIR}/apps-used")" = "general" ]
 }
 
 @test "an app named in TURVA_NOTIFY_APP wins for every folder" {

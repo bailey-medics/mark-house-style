@@ -122,6 +122,10 @@ notification services. `just -g nap <name>` rebuilds one app on its own.
 
 The folder a banner came from picks its icon:
 
+- **The update checks' banners, in the group `updates`** - a bold UP,
+  whatever folder they name. They come from no folder, and an app of
+  their own lets System Settings, Notifications keep them on screen
+  without doing the same to every other banner.
 - **`quillmedical` and `quillmedical-<anything>`** - Quill.
 - **`turva` and `turva-<anything>`** - Turva.
 - **`juttu-messaging` and `juttu-messaging-<anything>`** - Juttu.
