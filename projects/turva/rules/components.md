@@ -46,6 +46,21 @@ adapted for Turva, in the Storybook port plan
   and ask a human** - do not create new atomic components on your own.
 - Every new component has a `.stories.tsx` and a `.test.tsx` beside it.
 
+## Messages
+
+- **A component never places a message card itself.** It writes
+  `PageStateMessage`, from `components/page-message`, where the
+  condition is worked out, and the card shows under the page's title.
+  Where moving the card leaves a heading with nothing under it, say a
+  short line in its place, such as "Not available.". A story has no
+  title, so there the card shows where it is written.
+- **Only `components/page-message` and `components/message-cards`
+  may draw `StateMessage` or `FormStatusCard`.** ESLint refuses them
+  anywhere else.
+- **A pop-up is `PopUpModal`**, never Mantine's `Modal`, so a
+  `PageStateMessage` inside one fails a test rather than hiding behind
+  it. A pop-up says how things went in small text, as `FormModal` does.
+
 ## Safety components
 
 The `components/safety/` folder shows safety files, hazards and

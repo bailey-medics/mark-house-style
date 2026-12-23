@@ -45,6 +45,14 @@ paths:
   theme. So no box looks sharper than the field beside it. Only a mark
   the size of a line of text takes `xs`, and a pill or a dot is round.
   `theme.test.tsx` checks every stylesheet and every `radius` prop.
+- **A page never places a message card itself.** It writes
+  `PageStateMessage`, from `components/page-message`, where the
+  condition is worked out, and its `FormStatus` where the form is, and
+  both show directly under the page's title. Several written together go
+  in one `PageOutcomes`, so they keep their order. A part whose message
+  moved says a short line in its place, such as "Not available.". ESLint
+  refuses `StateMessage` and `FormStatusCard` on a page. Check the place
+  with `expectDirectlyBelowTitle`.
 - **Right-justify all buttons** - wrap buttons in
   `<Group justify="flex-end">` so they align to the right of their
   container.
