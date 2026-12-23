@@ -169,8 +169,10 @@ repository. Anything else is an error: stop and ask what was meant.
    "$script" todo <to-do list>
    ```
 
-   Each line is an item under `## To do`: its statement, then its whole
-   text, split by a tab.
+   Each line is an item under `## To do` or `## In progress`: its
+   statement, then its whole text, split by a tab. An item in progress
+   is listed without the worktree its line opens with, and goes to
+   `## Done` without it.
 
    - **Look for the items the pull request fixed.** Compare each item's
      statement, and the code it names, with the pull request's diff, its

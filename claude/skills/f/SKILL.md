@@ -2,7 +2,7 @@
 name: f
 description: Follow the plan document last mentioned in the chat, landing each reviewable unit as a stacked pull request, as a commit on one pull request, or straight to main, as the repository takes work
 argument-hint: "[path/to/plan.md, or nothing to use the last plan mentioned]"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*)
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git branch:*), Bash(git rev-parse:*), Bash(git add:*), Bash(git commit:*), Bash(git fetch:*), Bash(git push:*), Bash(git switch:*), Bash(just stack-log:*), Bash(just stack-log-long:*), Bash(just stack-files:*), Bash(just stack-update:*), Bash(just stack-sync:*), Bash(just stack-fresh:*), Bash(just stack-rebase:*), Bash(just stack-submit:*), Bash(just stack-move:*), Bash(just stack-help:*), Bash(gh stack view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh pr ready:*), Bash(just stack-check), Bash(./s/lint:*), Bash(./s/test:*), Bash(./s/frontend:*), Bash(./s/up:*), Bash(just -g stack-log:*), Bash(just -g stack-log-long:*), Bash(just -g stack-files:*), Bash(just -g stack-update:*), Bash(just -g stack-sync:*), Bash(just -g stack-fresh:*), Bash(just -g stack-rebase:*), Bash(just -g stack-submit:*), Bash(just -g stack-move:*), Bash(just -g stack-help:*), Bash(python3 ~/github/mark-house-style/scripts/stack/stack-status.py:*), Bash(~/github/mark-house-style/scripts/landing-mode.sh:*), Bash(just unit-log:*), Bash(just unit-files:*), Bash(just unit-amend:*), Bash(just unit-continue), Bash(just unit-submit:*), Bash(just unit-check), Bash(just unit-help:*), Bash(just -g unit-log:*), Bash(just -g unit-files:*), Bash(just -g unit-amend:*), Bash(just -g unit-continue), Bash(just -g unit-submit:*), Bash(just -g unit-check), Bash(just -g unit-help:*), Bash(gh pr checks:*), Bash(gh run view:*), Bash(gh run rerun:*), Bash(~/github/mark-house-style/scripts/close-issues/close-issues.sh start:*), Bash(~/github/mark-house-style/scripts/close-issues/close-issues.sh todo:*), Bash(~/github/mark-house-style/scripts/close-issues/close-issues.sh todo-start:*)
 disallowed-tools: Bash(gh pr merge:*), Bash(gh stack merge:*), Bash(git rebase:*), mcp__github__merge_pull_request, mcp__github__enable_pr_auto_merge
 disable-model-invocation: true
 ---
@@ -177,6 +177,55 @@ wins.
 instructions to change it, and never work it out from a repository's
 name, from memory, or from the files in the checkout. If a unit changes
 how a repository lands work, stop after that unit lands and report it.
+
+## Then: mark the work as started
+
+**Only when the repository's "For the shared skills" section asks for
+it**; otherwise skip this section. Once per run, after the way the work
+lands is decided and before anything is built, while the human is still
+at the keyboard. It says who is doing what, so two sessions do not pick
+up the same work.
+
+```bash
+script=~/github/mark-house-style/scripts/close-issues/close-issues.sh
+worktree="$(basename "$(git rev-parse --show-toplevel)")"
+```
+
+- **The issues the plan fixes.** Read the plan's overview for the issues
+  it says it fixes, such as "Issue #383 records the problem". An issue
+  mentioned only in passing, such as one an earlier plan settled, is not
+  one. Move each:
+
+  ```bash
+  "$script" start <issue>
+  ```
+
+  It moves the issue to In progress on every board it sits on, and
+  leaves it where it is already In progress or further on, such as In
+  review.
+
+- **The to-do item the plan was written from**, when the section names a
+  to-do list. List the items with `"$script" todo <to-do list>`, and
+  compare their statements with the plan's overview. When exactly one
+  plainly matches, move it:
+
+  ```bash
+  "$script" todo-start <to-do list> "<statement>" "$worktree"
+  ```
+
+  It moves the item under `## In progress`, its line opening with the
+  worktree's name, such as `turva-5: `. When none plainly matches, or
+  more than one could, ask with the question dialog, naming the two or
+  three closest, and accept "None".
+
+- **Say in one line what was marked**, such as "Marked #383 in progress
+  on Turva MBPCC delivery, and the to-do item as turva-5's."
+- **A refusal stops the run.** The script exits 2, with nothing changed,
+  for an item already in progress in another worktree, or a closed
+  issue: another session may be doing the same work. Report it as it is
+  and wait for the human.
+- **Nothing from the to-do list goes on GitHub.** Its items are named
+  only in the list and in the chat.
 
 ## Why the review comes before merging, not before committing
 

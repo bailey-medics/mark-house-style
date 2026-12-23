@@ -73,6 +73,13 @@ what is particular to Turva.
 - **The to-do list is `~/github/turva/local/todo.md`**, so
   `/close-issues` closes out the items a merged pull request fixed there
   as well as its issues, once Mark agrees each one.
+- **`/f` marks the work as started**, before it builds anything, so
+  Mark can see which session is doing what. Each issue the plan's
+  overview says it fixes moves to **In progress** on its board, the
+  delivery board or the public release board, unless it is there
+  already or further on. The `todo.md` item the plan was written from
+  moves under `## In progress`, between `## To do` and `## Done`, its
+  line opening with the worktree's folder name, such as `turva-5: `.
 - **A Clinical Safety Officer decides** any new or changed hazard in
   `SAFETY.md`, and any change to how risk level is derived from severity
   and likelihood. A plan records who decides them, not a value the run

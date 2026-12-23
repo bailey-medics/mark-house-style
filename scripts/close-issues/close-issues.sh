@@ -12,6 +12,11 @@
 # moves it under ## Done. Nothing links a pull request to an item, so the
 # caller names the item, by its statement, once the person has agreed.
 #
+# It marks work as started too, for /f, where the repository asks for it:
+# moves an issue to In progress on its boards, and moves a to-do item
+# under ## In progress, its line opening with the worktree working on it,
+# such as "turva-5: ", so the list says which session is doing what.
+#
 # Usage:
 #   close-issues.sh pr [<pull request>]
 #       Prints number=, state=, merged_at= and merge_commit=. Without a
@@ -34,13 +39,23 @@
 #       Closes the issue out, as the first paragraph says. --tick names a
 #       box by its number from `checklist`; --note adds a paragraph after
 #       the line linking the pull request.
+#   close-issues.sh start <issue> [--column <name>]
+#       Moves the issue to In progress, or the column named, on every
+#       board it sits on, unless it is there already or further on, such
+#       as In review or Done.
 #   close-issues.sh todo <to-do list>
-#       Lists the items under ## To do, one a line: the statement, its
-#       opening bold text, and the item's whole text, split by a tab.
+#       Lists the items under ## To do and ## In progress, one a line: the
+#       statement, its opening bold text, and the item's whole text, split
+#       by a tab. An item in progress is listed without its worktree.
+#   close-issues.sh todo-start <to-do list> <statement> <worktree>
+#       Moves the item with that statement from ## To do to the end of
+#       ## In progress, its line opening with "<worktree>: ". The section
+#       is added before ## Done when the list has none.
 #   close-issues.sh todo-close <to-do list> <pull request> <statement>
 #           [--note <text>]
-#       Ticks the item with that statement, adds the line linking the
-#       pull request to its end and moves it to the top of ## Done.
+#       Ticks the item with that statement, under ## To do or
+#       ## In progress, adds the line linking the pull request to its end
+#       and moves it to the top of ## Done, without its worktree.
 #       --note adds a line after it.
 #
 # What `close` refuses, with exit code 2 and nothing changed:
@@ -57,6 +72,11 @@
 # merged, a statement no item has or more than one has, and an item
 # already under ## Done for another pull request. It stops, changing
 # nothing, if another session wrote the list while it was working.
+#
+# What `start` refuses: a closed issue, and a board with no column of
+# that name. What `todo-start` refuses: a statement no item has or more
+# than one has, an item already done, and an item in progress in another
+# worktree. Both change nothing when they refuse.
 #
 # Everything is checked before anything is changed. It never comments on
 # an issue: the outcome goes at the end of the issue's description. A
@@ -375,17 +395,24 @@ cmd_close() {
 }
 
 # Prints each item of a to-do list as its section, first line, last line,
-# mark, the indent of its follow-on lines, its statement and its whole
-# text on one line, split by tabs. An item is a top-level box and the
-# indented lines below it. Its statement is its opening bold text, or its
-# first line when it opens with none.
+# mark, the indent of its follow-on lines, its statement, its whole text
+# on one line and the worktree working on it, split by tabs. An item is a
+# top-level box and the indented lines below it. Its statement is its
+# opening bold text, or its first line when it opens with none. Under
+# ## In progress, an item opens with its worktree, such as "turva-5: ",
+# which is taken off the statement and the text.
 todo_items() {
     awk '
-        function flush(    statement, rest, end) {
+        function flush(    statement, rest, end, owner) {
             if (!start) {
                 return
             }
             gsub(/\t/, " ", text)
+            owner = ""
+            if (section == "In progress" && match(text, /^[A-Za-z0-9._-]+: /)) {
+                owner = substr(text, 1, RLENGTH - 2)
+                text = substr(text, RLENGTH + 1)
+            }
             statement = text
             if (substr(text, 1, 2) == "**") {
                 rest = substr(text, 3)
@@ -394,7 +421,7 @@ todo_items() {
                     statement = substr(rest, 1, end - 1)
                 }
             }
-            print section "\t" start "\t" last "\t" mark "\t" indent "\t" statement "\t" text
+            print section "\t" start "\t" last "\t" mark "\t" indent "\t" statement "\t" text "\t" owner
             start = 0
         }
         { sub(/\r$/, "") }
@@ -433,7 +460,240 @@ cmd_todo() {
     local file="$1"
 
     [ -f "${file}" ] || fail "No to-do list at ${file}."
-    todo_items "${file}" | awk -F'\t' '$1 == "To do" { print $6 "\t" $7 }'
+    todo_items "${file}" | awk -F'\t' '$1 == "To do" || $1 == "In progress" { print $6 "\t" $7 }'
+}
+
+# Prints the one item that reads the statement, refusing none or several.
+todo_match() {
+    local file="$1"
+    local copy="$2"
+    local statement="$3"
+    local matches count
+
+    matches="$(todo_items "${copy}" | STATEMENT="${statement}" awk -F'\t' '$6 == ENVIRON["STATEMENT"]')"
+    count="$(grep -c . <<< "${matches}" || true)"
+
+    if [ "${count}" -eq 0 ]; then
+        refuse "No item in ${file} reads \"${statement}\". Nothing was changed."
+    fi
+    if [ "${count}" -gt 1 ]; then
+        refuse "${count} items in ${file} read \"${statement}\". Nothing was changed."
+    fi
+
+    printf '%s\n' "${matches}"
+}
+
+# Writes the new list over the old one, unless another session wrote the
+# list since it was read: then its change is left alone, and it says so.
+todo_write() {
+    local file="$1"
+    local before="$2"
+    local new="$3"
+    local doing="$4"
+    local temporary
+
+    if ! cmp -s "${before}" "${file}"; then
+        fail "${file} changed while it was being ${doing}. Nothing was changed; run it again."
+    fi
+
+    temporary="$(mktemp "${file}.XXXXXX")"
+    cp "${new}" "${temporary}"
+    chmod --reference="${file}" "${temporary}"
+    mv -f "${temporary}" "${file}"
+}
+
+cmd_todo_start() {
+    local file="$1"
+    local statement="$2"
+    local worktree="$3"
+
+    [ -f "${file}" ] || fail "No to-do list at ${file}."
+    [ -n "${statement}" ] || fail "todo-start takes the item's statement, as todo prints it."
+    [[ "${worktree}" =~ ^[A-Za-z0-9._-]+$ ]] \
+        || fail "todo-start takes the worktree's folder name, such as turva-5."
+
+    local before working
+    before="${WORK}/todo-before.md"
+    working="${WORK}/todo-working.md"
+    cp "${file}" "${before}"
+    tr -d '\r' < "${before}" > "${working}"
+
+    # The section goes before ## Done, or at the end of a list with none.
+    # Done comes after To do, so the item's lines stay where they were.
+    if ! grep -qx '## In progress' "${working}"; then
+        if grep -qx '## Done' "${working}"; then
+            awk '!added && $0 == "## Done" { print "## In progress"; print ""; added = 1 } { print }' \
+                "${working}" > "${WORK}/todo-section.md"
+            mv "${WORK}/todo-section.md" "${working}"
+        else
+            sed -i -e ':a' -e '/^\n*$/{$d;N;ba' -e '}' "${working}"
+            printf '\n## In progress\n' >> "${working}"
+        fi
+    fi
+
+    local matches section start last owner
+    matches="$(todo_match "${file}" "${working}" "${statement}")"
+    section="$(cut -f 1 <<< "${matches}")"
+    start="$(cut -f 2 <<< "${matches}")"
+    last="$(cut -f 3 <<< "${matches}")"
+    owner="$(cut -f 8 <<< "${matches}")"
+
+    if [ "${section}" = "In progress" ]; then
+        if [ "${owner}" = "${worktree}" ]; then
+            echo "item=${statement}"
+            echo "todo=already"
+            return
+        fi
+        refuse "\"${statement}\" is already in progress in ${owner:-another worktree}. Nothing was changed."
+    fi
+    if [ "${section}" != "To do" ]; then
+        refuse "\"${statement}\" is under ## ${section}, not ## To do. Nothing was changed."
+    fi
+
+    # Take the item out, with the blank line above it where To do empties,
+    # and add it to the end of ## In progress, after the items there.
+    local new heading
+    new="${WORK}/todo-new.md"
+    heading="$(grep -nx '## In progress' "${working}" | head -n 1 | cut -d: -f1)"
+
+    WORKTREE="${worktree}" awk -v s="${start}" -v e="${last}" -v h="${heading}" '
+        function add() {
+            if (!content) {
+                print ""
+            }
+            printf "%s", block
+            blanks = 0
+            added = 1
+        }
+        NR == FNR {
+            if (FNR == s - 1 && $0 ~ /^[[:space:]]*$/) {
+                blank_before = 1
+            }
+            if (FNR >= s && FNR <= e) {
+                item = $0
+                if (FNR == s) {
+                    item = substr(item, 1, 6) ENVIRON["WORKTREE"] ": " substr(item, 7)
+                }
+                block = block item "\n"
+            }
+            next
+        }
+        FNR >= s && FNR <= e { next }
+        FNR == e + 1 && blank_before && /^[[:space:]]*$/ { next }
+        FNR == h {
+            print
+            inside = 1
+            next
+        }
+        inside && /^## / {
+            add()
+            print ""
+            inside = 0
+        }
+        inside && /^[[:space:]]*$/ {
+            blanks++
+            next
+        }
+        inside {
+            while (blanks > 0) {
+                print ""
+                blanks--
+            }
+            print
+            content = 1
+            next
+        }
+        { print }
+        END {
+            if (inside && !added) {
+                add()
+            }
+        }
+    ' "${working}" "${working}" > "${new}"
+
+    todo_write "${file}" "${before}" "${new}" "started"
+
+    echo "item=${statement}"
+    echo "todo=started"
+}
+
+# Moves the issue to the column on every board, unless it is there already
+# or further on. Checks every board first, so a refusal changes nothing.
+cmd_start() {
+    local issue="$1"
+    shift
+
+    local column="In progress"
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --column)
+                [ -n "${2:-}" ] || fail "--column takes the column's name."
+                column="$2"
+                shift 2
+                ;;
+            *)
+                fail "Unknown option: $1"
+                ;;
+        esac
+    done
+
+    local json missing
+    json="$(issue_json "${issue}")"
+    [ "${json}" != "null" ] || fail "#${issue} is not an issue here."
+
+    if [ "$(jq -r '.state' <<< "${json}")" != "OPEN" ]; then
+        refuse "#${issue} is closed, so it is not started. Nothing was changed."
+    fi
+
+    missing="$(jq -r --arg column "${column}" '
+        [.projectItems.nodes[]
+         | select(([.project.field.options[]?.name] | index($column)) == null)
+         | .project.title] | join(", ")' <<< "${json}")"
+    if [ -n "${missing}" ]; then
+        refuse "No \"${column}\" in the Status column of: ${missing}. Nothing was changed."
+    fi
+
+    # Where the item stands against the column, by the order of the board's
+    # own columns: behind it, at it, or further on.
+    local items item
+    items="$(jq -c --arg column "${column}" '
+        .projectItems.nodes[]
+        | [.project.field.options[].name] as $names
+        | (.fieldValueByName.name // "") as $status
+        | {item: .id, project: .project.id, title: .project.title,
+           field: .project.field.id,
+           option: (.project.field.options[] | select(.name == $column) | .id),
+           status: $status,
+           place: (if $status == $column then "at"
+                   elif ($names | index($status)) != null
+                        and ($names | index($status)) > ($names | index($column)) then "past"
+                   else "behind" end)}' <<< "${json}")"
+
+    if [ -z "${items}" ]; then
+        echo "board=none"
+        return
+    fi
+
+    while IFS= read -r item; do
+        [ -n "${item}" ] || continue
+        case "$(jq -r '.place' <<< "${item}")" in
+            at)
+                echo "board=$(jq -r '.title' <<< "${item}"): already ${column}"
+                ;;
+            past)
+                echo "board=$(jq -r '.title' <<< "${item}"): left in $(jq -r '.status' <<< "${item}")"
+                ;;
+            *)
+                gh project item-edit \
+                    --project-id "$(jq -r '.project' <<< "${item}")" \
+                    --id "$(jq -r '.item' <<< "${item}")" \
+                    --field-id "$(jq -r '.field' <<< "${item}")" \
+                    --single-select-option-id "$(jq -r '.option' <<< "${item}")" > /dev/null
+                echo "board=$(jq -r '.title' <<< "${item}"): moved to ${column}"
+                ;;
+        esac
+    done <<< "${items}"
 }
 
 cmd_todo_close() {
@@ -464,27 +724,20 @@ cmd_todo_close() {
     local line
     line="$(done_line "${pr}" "the to-do list")"
 
-    local before matches count
+    local before matches
     before="${WORK}/todo-before.md"
     cp "${file}" "${before}"
-    matches="$(todo_items "${before}" | STATEMENT="${statement}" awk -F'\t' '$6 == ENVIRON["STATEMENT"]')"
-    count="$(grep -c . <<< "${matches}" || true)"
-
-    if [ "${count}" -eq 0 ]; then
-        refuse "No item in ${file} reads \"${statement}\". Nothing was changed."
-    fi
-    if [ "${count}" -gt 1 ]; then
-        refuse "${count} items in ${file} read \"${statement}\". Nothing was changed."
-    fi
+    matches="$(todo_match "${file}" "${before}" "${statement}")"
 
     # cut, not read, since a tab is white space to read and an empty
     # field, such as an item with no follow-on lines, would shift the rest.
-    local section start last indent text
+    local section start last indent text owner
     section="$(cut -f 1 <<< "${matches}")"
     start="$(cut -f 2 <<< "${matches}")"
     last="$(cut -f 3 <<< "${matches}")"
     indent="$(cut -f 5 <<< "${matches}")"
     text="$(cut -f 7 <<< "${matches}")"
+    owner="$(cut -f 8 <<< "${matches}")"
 
     if [ "${section}" = "Done" ]; then
         if [[ "${text}" == *"Done in #${pr},"* ]]; then
@@ -494,8 +747,8 @@ cmd_todo_close() {
         fi
         refuse "\"${statement}\" is already under ## Done, for another pull request. Nothing was changed."
     fi
-    if [ "${section}" != "To do" ]; then
-        refuse "\"${statement}\" is under ## ${section}, not ## To do. Nothing was changed."
+    if [ "${section}" != "To do" ] && [ "${section}" != "In progress" ]; then
+        refuse "\"${statement}\" is under ## ${section}, not ## To do or ## In progress. Nothing was changed."
     fi
 
     # Tick the item, add the line to its end and move it to the top of
@@ -513,7 +766,7 @@ cmd_todo_close() {
 
     ADD_LINE="${indent:-      }${line}" \
         ADD_NOTE="${note:+${indent:-      }${note}}" \
-        awk -v s="${start}" -v e="${last}" -v d="${done_heading}" '
+        awk -v s="${start}" -v e="${last}" -v d="${done_heading}" -v o="${owner}" '
             NR == FNR {
                 if (FNR == s - 1 && $0 ~ /^[[:space:]]*$/) {
                     blank_before = 1
@@ -521,6 +774,10 @@ cmd_todo_close() {
                 if (FNR >= s && FNR <= e) {
                     item = $0
                     if (FNR == s) {
+                        # An item in progress leaves its worktree behind.
+                        if (o != "") {
+                            item = substr(item, 1, 6) substr(item, 7 + length(o) + 2)
+                        }
                         item = substr(item, 1, 3) "x" substr(item, 5)
                     }
                     block = block item "\n"
@@ -566,17 +823,7 @@ cmd_todo_close() {
             }
         ' "${working}" "${working}" > "${new}"
 
-    # Another session may have written the list since it was read: then
-    # leave its change alone and say so.
-    if ! cmp -s "${before}" "${file}"; then
-        fail "${file} changed while it was being closed out. Nothing was changed; run it again."
-    fi
-
-    local temporary
-    temporary="$(mktemp "${file}.XXXXXX")"
-    cp "${new}" "${temporary}"
-    chmod --reference="${file}" "${temporary}"
-    mv -f "${temporary}" "${file}"
+    todo_write "${file}" "${before}" "${new}" "closed out"
 
     echo "item=${statement}"
     echo "todo=closed"
@@ -619,6 +866,15 @@ main() {
         todo)
             [ "$#" -eq 1 ] || usage
             cmd_todo "$1"
+            ;;
+        start)
+            [ "$#" -ge 1 ] || usage
+            numbers_or_usage "$1"
+            cmd_start "$@"
+            ;;
+        todo-start)
+            [ "$#" -eq 3 ] || usage
+            cmd_todo_start "$@"
             ;;
         todo-close)
             [ "$#" -ge 3 ] || usage

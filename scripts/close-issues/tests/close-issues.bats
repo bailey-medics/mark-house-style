@@ -547,3 +547,221 @@ LIST
     [ "${status}" -eq 1 ]
     [[ "${output}" == *"Usage:"* ]]
 }
+
+@test "todo-start moves the item to In progress, opening with its worktree" {
+    todo_list
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=started"* ]]
+
+    diff "${TODO}" - <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+- [ ] **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+
+## In progress
+
+- [ ] turva-5: **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+
+## Done
+
+LIST
+}
+
+@test "todo-start adds each next item after those already in progress" {
+    todo_list
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+    [ "${status}" -eq 0 ]
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "A page keeps looking signed in." turva
+    [ "${status}" -eq 0 ]
+
+    diff "${TODO}" - <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+## In progress
+
+- [ ] turva-5: **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+- [ ] turva: **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+
+## Done
+
+LIST
+}
+
+@test "todo-start adds an In progress section at the end of a list with no Done" {
+    TODO="${BATS_TEST_TMPDIR}/todo.md"
+    printf '## To do\n\n- [ ] **One thing.** Found today.\n- [ ] **Another.** Found today.\n' > "${TODO}"
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "One thing." turva-2
+    [ "${status}" -eq 0 ]
+
+    diff "${TODO}" - <<'LIST'
+## To do
+
+- [ ] **Another.** Found today.
+
+## In progress
+
+- [ ] turva-2: **One thing.** Found today.
+LIST
+}
+
+@test "todo lists items in progress too, without their worktree" {
+    todo_list
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+
+    run bash "${SCRIPT}" todo "${TODO}"
+    [ "${status}" -eq 0 ]
+    [ "${#lines[@]}" -eq 2 ]
+    [ "$(cut -f 1 <<< "${lines[1]}")" = "An older create page is still live." ]
+    [[ "$(cut -f 2 <<< "${lines[1]}")" == '**An older create page is still live.**'* ]]
+}
+
+@test "a second todo-start from the same worktree changes nothing" {
+    todo_list
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=already"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+}
+
+@test "todo-start refuses an item in progress in another worktree, or done" {
+    todo_list
+    pull_request 326 MERGED
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-2
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *"already in progress in turva-5"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+    run bash "${SCRIPT}" todo-start "${TODO}" "A page keeps looking signed in." turva-2
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *"is under ## Done"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+}
+
+@test "todo-start refuses a statement no item has, and a worktree name with a space" {
+    todo_list
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "Nothing like it." turva-5
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *'No item in'*'reads "Nothing like it.".'* ]]
+
+    run bash "${SCRIPT}" todo-start "${TODO}" "A page keeps looking signed in." "turva 5"
+    [ "${status}" -eq 1 ]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+}
+
+@test "todo-close moves an item in progress to Done, without its worktree" {
+    todo_list
+    pull_request 326 MERGED
+    run bash "${SCRIPT}" todo-start "${TODO}" "An older create page is still live." turva-5
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "An older create page is still live."
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=closed"* ]]
+
+    diff "${TODO}" - <<'LIST'
+# To do
+
+Things found while working.
+
+## To do
+
+- [ ] **A page keeps looking signed in.** Found 22 December 2026.
+      The app reads the session once
+      (`frontend/src/auth/SessionProvider.tsx`).
+
+## In progress
+
+## Done
+
+- [x] **An older create page is still live.** Found 22 December 2026.
+      Decide whether to retire it.
+      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+LIST
+}
+
+@test "start moves the issue to In progress on a board where it is behind" {
+    issue_291 "Body." '
+        .projectItems.nodes[0].project.field.options = [
+            {id: "OPTION-TRIAGE", name: "Triage"},
+            {id: "OPTION-PROGRESS", name: "In progress"},
+            {id: "OPTION-REVIEW", name: "In review"},
+            {id: "OPTION-DONE", name: "Done"}
+        ]
+        | .projectItems.nodes[0].fieldValueByName.name = "Triage"'
+
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"board=Delivery: moved to In progress"* ]]
+    [ "$(calls_matching 'project item-edit --project-id PROJECT --id ITEM --field-id FIELD --single-select-option-id OPTION-PROGRESS')" -eq 1 ]
+    [ "$(calls_matching 'issue edit')" -eq 0 ]
+    [ "$(calls_matching 'issue comment')" -eq 0 ]
+}
+
+@test "start leaves an issue already in progress, or further on" {
+    issue_291 "Body."
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"board=Delivery: already In progress"* ]]
+
+    issue_291 "Body." '.projectItems.nodes[0].fieldValueByName.name = "Done"'
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"board=Delivery: left in Done"* ]]
+    [ "$(calls_matching 'project item-edit')" -eq 0 ]
+}
+
+@test "start moves an issue with no status yet" {
+    issue_291 "Body." '.projectItems.nodes[0].fieldValueByName = null'
+
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"board=Delivery: moved to In progress"* ]]
+}
+
+@test "start refuses a closed issue, or a board with no such column, and changes nothing" {
+    issue_291 "Body." '.state = "CLOSED"'
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *"#291 is closed"* ]]
+
+    issue_291 "Body."
+    run bash "${SCRIPT}" start 291 --column "Doing"
+    [ "${status}" -eq 2 ]
+    [[ "${output}" == *'No "Doing" in the Status column of: Delivery.'* ]]
+    [ "$(calls_matching 'project item-edit')" -eq 0 ]
+}
+
+@test "start says when the issue is on no board" {
+    issue_291 "Body." '.projectItems.nodes = []'
+
+    run bash "${SCRIPT}" start 291
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"board=none"* ]]
+}
