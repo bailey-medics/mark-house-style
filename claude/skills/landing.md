@@ -398,7 +398,7 @@ opening and before the first section:
 ```markdown
 **Merge only after:**
 
-1. Merge #2482.
+1. Merge PR #2482.
 2. Wait for its deploy to production to finish.
 3. Run `just terraform-github`, and check it applied.
 4. Then merge this.
@@ -501,8 +501,8 @@ guess which thing is meant.
 - **A function**: its name and file, `level_ref` in
   `backend/app/features/passport/definitions.py`.
 - **A test**: its file and the test's name.
-- **Another pull request**: its number, `#2365`. Never "the pull
-  request below".
+- **Another pull request**: "PR" and its number, `PR #2365`. Never
+  the bare `#2365`, and never "the pull request below".
 - **A migration**: its id and what it adds.
 - **A count**: the things counted. Not "four nullable columns" but
   "`retired_on` and `retired_in_version`, on both tables".
@@ -514,7 +514,7 @@ guess which thing is meant.
 > ✗ "So the `xfail` test from the pull request below stays."
 >
 > ✓ "So `test_asking_again_at_a_higher_level_after_the_old_one_went`,
-> the `xfail` test from #2365, stays."
+> the `xfail` test from PR #2365, stays."
 
 > ✗ "The routes refuse a retired level or scope."
 >

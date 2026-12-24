@@ -218,7 +218,7 @@ worktree="$(basename "$(git rev-parse --show-toplevel)")"
   more than one could, ask with the question dialog, naming the two or
   three closest, and accept "None".
 
-- **Say in one line what was marked**, such as "Marked #383 in progress
+- **Say in one line what was marked**, such as "Marked issue #383 in progress
   on Turva MBPCC delivery, and the to-do item as turva-5's."
 - **A refusal stops the run.** The script exits 2, with nothing changed,
   for an item already in progress in another worktree, or a closed

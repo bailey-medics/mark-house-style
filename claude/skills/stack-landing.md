@@ -118,7 +118,7 @@ push the new branch alone and open its pull request with
 queue. It no longer does, and a pull request made with `gh pr create`
 is one GitHub's stack feature does not track: when the stack beneath
 it merges, GitHub cannot move it to `main`, and closes it. That
-closed #2014 on 15 October. So every pull request is made here, by
+closed PR #2014 on 15 October. So every pull request is made here, by
 `stack-submit`, and never by hand.
 
 ## Find the pull request and read its change

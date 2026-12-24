@@ -19,7 +19,7 @@ For each issue the pull request finished, it:
 1. **ticks the checklist boxes it can confirm** were done, and asks the
    person about the rest;
 2. **adds a line to the end of the issue's description**, such as "Done
-   in #326, merged on 15 December 2026 as `71c3ceb…`", under a `## Done`
+   in PR #326, merged on 15 December 2026 as `71c3ceb…`", under a `## Done`
    heading;
 3. **moves the issue to Done** on every project board it sits on;
 4. **closes it as completed**, unless it is closed already.
@@ -72,7 +72,7 @@ repository. Anything else is an error: stop and ask what was meant.
 
    - **`state=MERGED`** - carry on.
    - **`state=OPEN`** - wait for it to merge, in the background, and say
-     so in one line: "Waiting for #326 to merge, then I'll close out its
+     so in one line: "Waiting for PR #326 to merge, then I'll close out its
      issues." Run `"$script" wait <number>` with `run_in_background`, and
      carry on from step 2 when it reports. Do not poll it.
    - **`state=CLOSED`**, after the wait or before it - it closed without
@@ -91,7 +91,7 @@ repository. Anything else is an error: stop and ask what was meant.
    closing link, or mentions in its description.
 
    - **The pull request's issue is usually plain** from its description,
-     its branch name or the plan it links: "the work for #291". An issue
+     its branch name or the plan it links: "the work for issue #291". An issue
      it mentions only in passing, such as one that overlaps, is not
      finished by it.
    - **Ask when it is not plain**, with the question dialog: more than

@@ -154,6 +154,11 @@ TL;DR.
   keep their casing.
 - **Markdown headings use heading syntax**, not bold, and take no trailing
   punctuation.
+- **Name a pull request or an issue by its kind and its number**:
+  "PR #427" or "issue #383", never a bare "#427", which reads the same
+  for both. This holds in replies, question dialogs, plans, Debriefs,
+  descriptions, commit messages and to-do items. GitHub still links
+  "PR #427" inside its own text.
 
 ## Git and pull requests
 

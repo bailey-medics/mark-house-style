@@ -139,7 +139,7 @@ pr_state() {
                  "merge_commit=\(.mergeCommit.oid // "")"'
 }
 
-# Prints the line that records the pull request, such as "Done in #326,
+# Prints the line that records the pull request, such as "Done in PR #326,
 # merged on 15 December 2026 as 71c3ceb….", or refuses when it has not
 # merged. The second argument names what is then left as it is.
 done_line() {
@@ -150,13 +150,13 @@ done_line() {
     json="$(gh pr view "${pr}" --json number,state,mergedAt,mergeCommit)"
     state="$(jq -r '.state' <<< "${json}")"
     if [ "${state}" != "MERGED" ]; then
-        refuse "#${pr} has not merged (it is ${state}), so ${subject} is left as it is."
+        refuse "PR #${pr} has not merged (it is ${state}), so ${subject} is left as it is."
     fi
 
     date="$(LC_ALL=C date -u -d "$(jq -r '.mergedAt' <<< "${json}")" '+%-d %B %Y')"
     sha="$(jq -r '.mergeCommit.oid' <<< "${json}")"
 
-    echo "Done in #${pr}, merged on ${date} as ${sha}."
+    echo "Done in PR #${pr}, merged on ${date} as ${sha}."
 }
 
 cmd_wait() {
@@ -175,7 +175,7 @@ cmd_wait() {
         fi
 
         if [ "${waited}" -ge "${timeout}" ]; then
-            fail "#${pr} is still open after ${timeout} seconds."
+            fail "PR #${pr} is still open after ${timeout} seconds."
         fi
 
         sleep "${interval}"
@@ -296,15 +296,15 @@ cmd_close() {
 
     # Check everything first, so a refusal leaves the issue as it was.
     local line
-    line="$(done_line "${pr}" "#${issue}")"
+    line="$(done_line "${pr}" "issue #${issue}")"
 
     local json open_subs missing
     json="$(issue_json "${issue}")"
-    [ "${json}" != "null" ] || fail "#${issue} is not an issue here."
+    [ "${json}" != "null" ] || fail "There is no issue #${issue} here."
 
-    open_subs="$(jq -r '[.subIssues.nodes[] | select(.state == "OPEN") | "#\(.number)"] | join(", ")' <<< "${json}")"
+    open_subs="$(jq -r '[.subIssues.nodes[] | select(.state == "OPEN") | "issue #\(.number)"] | join(", ")' <<< "${json}")"
     if [ -n "${open_subs}" ] && [ "${allow_open_subs}" = false ]; then
-        refuse "#${issue} has open sub-issues: ${open_subs}. Nothing was changed."
+        refuse "Issue #${issue} has open sub-issues: ${open_subs}. Nothing was changed."
     fi
 
     missing="$(jq -r --arg column "${done_column}" '
@@ -323,7 +323,7 @@ cmd_close() {
     count="$(checklist_awk "${body}" | wc -l)"
     for number in $(tr ',' ' ' <<< "${ticks}"); do
         if [ "${number}" -lt 1 ] || [ "${number}" -gt "${count}" ]; then
-            refuse "#${issue} has no box ${number}: its checklist has ${count}. Nothing was changed."
+            refuse "Issue #${issue} has no box ${number}: its checklist has ${count}. Nothing was changed."
         fi
     done
 
@@ -335,7 +335,9 @@ cmd_close() {
         checklist_awk "${body}" "${ticks}" > "${new}"
     fi
 
-    if grep -qF "Done in #${pr}," "${new}"; then
+    # A line written before 24 December 2026 reads "Done in #326,", so
+    # either form counts as done.
+    if grep -qF -e "Done in PR #${pr}," -e "Done in #${pr}," "${new}"; then
         echo "appended=already"
     else
         # Strip trailing blank lines, so the addition sits one blank line
@@ -640,10 +642,10 @@ cmd_start() {
 
     local json missing
     json="$(issue_json "${issue}")"
-    [ "${json}" != "null" ] || fail "#${issue} is not an issue here."
+    [ "${json}" != "null" ] || fail "There is no issue #${issue} here."
 
     if [ "$(jq -r '.state' <<< "${json}")" != "OPEN" ]; then
-        refuse "#${issue} is closed, so it is not started. Nothing was changed."
+        refuse "Issue #${issue} is closed, so it is not started. Nothing was changed."
     fi
 
     missing="$(jq -r --arg column "${column}" '
@@ -740,7 +742,7 @@ cmd_todo_close() {
     owner="$(cut -f 8 <<< "${matches}")"
 
     if [ "${section}" = "Done" ]; then
-        if [[ "${text}" == *"Done in #${pr},"* ]]; then
+        if [[ "${text}" == *"Done in PR #${pr},"* || "${text}" == *"Done in #${pr},"* ]]; then
             echo "item=${statement}"
             echo "todo=already"
             return

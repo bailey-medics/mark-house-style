@@ -133,7 +133,7 @@ calls_matching() {
     grep -qx -- '- \[x\] The third thing' "${STUB}/edited-body.md"
     tail -n 3 "${STUB}/edited-body.md" | head -n 1 | grep -qx '## Done'
     tail -n 1 "${STUB}/edited-body.md" \
-        | grep -qx 'Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.'
+        | grep -qx 'Done in PR #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.'
 
     [ "$(calls_matching 'project item-edit --project-id PROJECT --id ITEM --field-id FIELD --single-select-option-id OPTION-DONE')" -eq 1 ]
     [ "$(calls_matching 'issue close 291 --reason completed')" -eq 1 ]
@@ -165,7 +165,7 @@ calls_matching() {
     run bash "${SCRIPT}" close 291 326 --note "It moved 15 messages, not sixteen."
     [ "${status}" -eq 0 ]
     tail -n 1 "${STUB}/edited-body.md" | grep -qx 'It moved 15 messages, not sixteen.'
-    tail -n 3 "${STUB}/edited-body.md" | head -n 1 | grep -q '^Done in #326,'
+    tail -n 3 "${STUB}/edited-body.md" | head -n 1 | grep -q '^Done in PR #326,'
 }
 
 @test "close refuses a pull request that has not merged, and changes nothing" {
@@ -174,7 +174,7 @@ calls_matching() {
 
     run bash "${SCRIPT}" close 291 326 --tick 1
     [ "${status}" -eq 2 ]
-    [[ "${output}" == *"#326 has not merged (it is OPEN)"* ]]
+    [[ "${output}" == *"PR #326 has not merged (it is OPEN)"* ]]
     [ "$(calls_matching 'issue edit')" -eq 0 ]
     [ "$(calls_matching 'item-edit')" -eq 0 ]
     [ "$(calls_matching 'issue close')" -eq 0 ]
@@ -196,7 +196,7 @@ calls_matching() {
 
     run bash "${SCRIPT}" close 291 326 --tick 1
     [ "${status}" -eq 2 ]
-    [[ "${output}" == *"open sub-issues: #400."* ]]
+    [[ "${output}" == *"open sub-issues: issue #400."* ]]
     [ "$(calls_matching 'issue edit')" -eq 0 ]
     [ "$(calls_matching 'issue close')" -eq 0 ]
 }
@@ -272,7 +272,7 @@ calls_matching() {
     [[ "${output}" == *"closed=already"* ]]
 
     grep -qx -- '- \[x\] The first thing' "${STUB}/edited-body.md"
-    tail -n 1 "${STUB}/edited-body.md" | grep -q '^Done in #326'
+    tail -n 1 "${STUB}/edited-body.md" | grep -q '^Done in PR #326'
     [ "$(calls_matching 'item-edit')" -eq 1 ]
     [ "$(calls_matching 'issue close')" -eq 0 ]
     [ "$(calls_matching 'issue reopen')" -eq 0 ]
@@ -306,6 +306,19 @@ calls_matching() {
     grep -qx -- '- \[x\] Two' "${STUB}/edited-body.md"
 }
 
+@test "a line in the old form, without PR, counts as done" {
+    pull_request 326 MERGED
+    issue_291 "${CHECKLIST}
+## Done
+
+Done in #326, merged on 15 December 2026 as abc.
+"
+
+    run bash "${SCRIPT}" close 291 326
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"appended=already"* ]]
+}
+
 @test "a second pull request adds its line under the Done heading already there" {
     pull_request 330 MERGED
     issue_291 "${CHECKLIST}
@@ -317,7 +330,7 @@ Done in #326, merged on 15 December 2026 as abc.
     run bash "${SCRIPT}" close 291 330
     [ "${status}" -eq 0 ]
     [ "$(grep -cx '## Done' "${STUB}/edited-body.md")" -eq 1 ]
-    tail -n 1 "${STUB}/edited-body.md" | grep -q '^Done in #330,'
+    tail -n 1 "${STUB}/edited-body.md" | grep -q '^Done in PR #330,'
 }
 
 @test "checklist lists each box with its number and mark" {
@@ -432,7 +445,7 @@ Things found while working.
 - [x] **A page keeps looking signed in.** Found 22 December 2026.
       The app reads the session once
       (`frontend/src/auth/SessionProvider.tsx`).
-      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Done in PR #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
 LIST
 }
 
@@ -457,12 +470,12 @@ Things found while working.
 
 - [x] **An older create page is still live.** Found 22 December 2026.
       Decide whether to retire it.
-      Done in #330, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Done in PR #330, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
       Retired, with its list page.
 - [x] **A page keeps looking signed in.** Found 22 December 2026.
       The app reads the session once
       (`frontend/src/auth/SessionProvider.tsx`).
-      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Done in PR #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
 LIST
 }
 
@@ -480,7 +493,7 @@ LIST
 ## Done
 
 - [x] **One thing.** Found today.
-      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Done in PR #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
 LIST
 }
 
@@ -495,6 +508,18 @@ LIST
     [ "${status}" -eq 0 ]
     [[ "${output}" == *"todo=already"* ]]
     cmp "${TODO}" "${BATS_TEST_TMPDIR}/after-first.md"
+}
+
+@test "todo-close counts an item done in the old form, without PR, as done" {
+    TODO="${BATS_TEST_TMPDIR}/todo.md"
+    printf '## To do\n\n## Done\n\n- [x] **One thing.** Found today.\n      Done in #326, merged on 15 December 2026 as abc.\n' > "${TODO}"
+    cp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
+    pull_request 326 MERGED
+
+    run bash "${SCRIPT}" todo-close "${TODO}" 326 "One thing."
+    [ "${status}" -eq 0 ]
+    [[ "${output}" == *"todo=already"* ]]
+    cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
 }
 
 @test "todo-close refuses an item already done for another pull request" {
@@ -517,7 +542,7 @@ LIST
 
     run bash "${SCRIPT}" todo-close "${TODO}" 326 "A page keeps looking signed in."
     [ "${status}" -eq 2 ]
-    [[ "${output}" == *"#326 has not merged (it is OPEN), so the to-do list is left as it is."* ]]
+    [[ "${output}" == *"PR #326 has not merged (it is OPEN), so the to-do list is left as it is."* ]]
     cmp "${TODO}" "${BATS_TEST_TMPDIR}/before.md"
 }
 
@@ -702,7 +727,7 @@ Things found while working.
 
 - [x] **An older create page is still live.** Found 22 December 2026.
       Decide whether to retire it.
-      Done in #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
+      Done in PR #326, merged on 15 December 2026 as 71c3ceb0083629307c6736fe6c26049a13f58324.
 LIST
 }
 
@@ -749,7 +774,7 @@ LIST
     issue_291 "Body." '.state = "CLOSED"'
     run bash "${SCRIPT}" start 291
     [ "${status}" -eq 2 ]
-    [[ "${output}" == *"#291 is closed"* ]]
+    [[ "${output}" == *"Issue #291 is closed"* ]]
 
     issue_291 "Body."
     run bash "${SCRIPT}" start 291 --column "Doing"
